@@ -43,3 +43,18 @@ python test_window_e2e.py
 - Automated suites (`test_providers_mock.py`, `test_window_e2e.py`, `04_ab_chaos_benchmark.py`) verify the protocol, guards, and wire adapters using local mocks and deterministic synthetic scenarios.
 - Live Gemini (`gemini-3.5-flash-lite`) connectivity was verified with a real BYOK key; OpenAI/Anthropic/Ollama live paid-credit runs depend on each user's own account credits and local setup.
 - Direct head-to-head benchmarks against third-party multi-AI desktop tools remain unmeasured and are not claimed here.
+
+---
+
+## Story & Roadmap — MAGI Project / NEXDOOR Works
+
+**MAGI Business Core** grew out of real-world multi-AI engineering inside the **MAGI Project** by **NEXDOOR Works**.
+
+> *"Multi-AI wrappers are everywhere, yet real business teams cannot afford browser-cookie pasting, raw PII leaks, or blind retries. When one AI seat fails, teammates should diagnose why and carry the goal forward without making the human repeat constraints."*
+
+We extracted the reusable, vendor-neutral core as a **clean-room, zero-dependency, MIT-licensed** release so anyone can run, audit, and build on it safely.
+
+### What's Next: MAGI V2
+- **MAGI V2 Multi-Agent Architecture**: Persistent ledgers, SHA-256 receipt verification, and boundary-safe asynchronous collaboration across heterogeneous AI teams.
+- **Feedback & Contributions**: Bug reports, ideas, and verification notes are welcome via [GitHub Issues](https://github.com/shironenana-ops/magi-business-core/issues).
+- **Built by**: **NEXDOOR Works** (GitHub: [@shironenana-ops](https://github.com/shironenana-ops))

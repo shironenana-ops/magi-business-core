@@ -3,167 +3,475 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MAGI Business Core v0.1 — Multi-AI Business Window</title>
+<title>MAGI Business Core v0.1 — Multi-AI Business Workspace</title>
 <style>
-  :root {
-    --bg: #0b1020; --surface: #12192e; --surface2: #18223d; --chatbg: #080d1a;
-    --border: #26355c; --text: #e8eef9; --muted: #93a4c9; --accent: #56c2ff;
-    --ok: #34d399; --warn: #fbbf24; --danger: #f87171;
-    --userbg: #172a54; --planner: #38bdf8; --reviewer: #fbbf24; --executor: #a78bfa;
-    --shadow: 0 6px 24px rgba(0,0,0,0.28);
+  :root[data-theme="dark"] {
+    --bg: #090b10;
+    --bg-glow: radial-gradient(900px 420px at 18% -10%, rgba(99,102,241,.16), transparent 62%), radial-gradient(760px 380px at 84% -8%, rgba(56,189,248,.12), transparent 60%);
+    --surface: rgba(17, 21, 32, 0.86);
+    --surface-solid: #111520;
+    --surface2: #171c2b;
+    --surface3: #1e2538;
+    --chatbg: #0c0f17;
+    --border: rgba(255,255,255,0.085);
+    --border-strong: rgba(255,255,255,0.16);
+    --text: #eef2ff;
+    --text-soft: #cbd5e1;
+    --muted: #8b98b8;
+    --accent: #38bdf8;
+    --accent2: #818cf8;
+    --accent-grad: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+    --ok: #34d399;
+    --ok-bg: rgba(52,211,153,.13);
+    --warn: #fbbf24;
+    --warn-bg: rgba(251,191,36,.13);
+    --danger: #fb7185;
+    --danger-bg: rgba(251,113,133,.14);
+    --user-bg: linear-gradient(135deg, rgba(56,189,248,.14), rgba(99,102,241,.18));
+    --user-bd: rgba(99,102,241,.38);
+    --shadow: 0 10px 30px rgba(0,0,0,.38);
+    --code-bg: rgba(0,0,0,.38);
   }
-  [data-theme="light"] {
-    --bg: #f3f6fc; --surface: #ffffff; --surface2: #eef3fb; --chatbg: #f8fafd;
-    --border: #d5dfef; --text: #182238; --muted: #5a6a8a; --accent: #0284c7;
-    --ok: #059669; --warn: #d97706; --danger: #dc2626;
-    --userbg: #e0edff; --planner: #0284c7; --reviewer: #d97706; --executor: #7c3aed;
-    --shadow: 0 4px 16px rgba(15,23,42,0.08);
+  :root[data-theme="light"] {
+    --bg: #f5f7fb;
+    --bg-glow: radial-gradient(900px 420px at 15% -12%, rgba(99,102,241,.10), transparent 60%), radial-gradient(760px 360px at 85% -10%, rgba(14,165,233,.09), transparent 58%);
+    --surface: rgba(255,255,255,0.92);
+    --surface-solid: #ffffff;
+    --surface2: #f1f5f9;
+    --surface3: #e8eef6;
+    --chatbg: #f8fafc;
+    --border: rgba(15,23,42,0.09);
+    --border-strong: rgba(15,23,42,0.18);
+    --text: #0f172a;
+    --text-soft: #334155;
+    --muted: #64748b;
+    --accent: #0284c7;
+    --accent2: #4f46e5;
+    --accent-grad: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
+    --ok: #059669;
+    --ok-bg: rgba(5,150,105,.11);
+    --warn: #d97706;
+    --warn-bg: rgba(217,119,6,.12);
+    --danger: #e11d48;
+    --danger-bg: rgba(225,29,72,.11);
+    --user-bg: linear-gradient(135deg, rgba(14,165,233,.11), rgba(79,70,229,.12));
+    --user-bd: rgba(79,70,229,.28);
+    --shadow: 0 8px 26px rgba(15,23,42,.07);
+    --code-bg: rgba(15,23,42,.05);
   }
+
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Segoe UI", "Yu Gothic UI", system-ui, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-  .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 18px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
-  .brand-wrap { display: flex; align-items: center; gap: 10px; }
-  .logo { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, #38bdf8, #818cf8); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; font-size: 0.95rem; }
-  .brand { font-size: 1.05rem; font-weight: 700; }
-  .sub { font-size: 0.75rem; color: var(--muted); }
-  .nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .chip-btn { cursor: pointer; padding: 6px 11px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-weight: 600; font-size: 0.8rem; transition: 0.15s; }
-  .chip-btn:hover { border-color: var(--accent); }
-  .chip-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    background-image: var(--bg-glow);
+    color: var(--text);
+    font-family: "Inter", "Segoe UI", "Hiragino Sans", "Meiryo", system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
 
-  .statusbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 6px 18px; background: var(--chatbg); border-bottom: 1px solid var(--border); font-size: 0.78rem; color: var(--muted); flex-shrink: 0; }
-  .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
-  .pill.ok { background: rgba(52,211,153,.16); color: var(--ok); }
-  .pill.hold { background: rgba(251,191,36,.22); color: var(--warn); }
-  .pill.fail { background: rgba(248,113,113,.2); color: var(--danger); }
-  .pill.baton { background: rgba(86,194,255,.16); color: var(--accent); margin-top: 8px; }
-  .pill.done { background: rgba(52,211,153,.18); color: var(--ok); margin-top: 8px; }
+  /* Custom subtle scrollbars */
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
-  .workspace { flex: 1; display: grid; grid-template-columns: 1fr 370px; min-height: 0; overflow: hidden; }
+  /* Unified sleek header */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 10px 18px;
+    background: var(--surface);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    z-index: 20;
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: var(--accent-grad);
+    display: grid; place-items: center;
+    font-weight: 900; font-size: 0.95rem; color: #fff;
+    box-shadow: 0 4px 14px rgba(99,102,241,.36);
+    flex-shrink: 0;
+    letter-spacing: -0.02em;
+  }
+  .brand-text { min-width: 0; }
+  .brand-row { display: flex; align-items: center; gap: 7px; }
+  .brand { font-weight: 800; font-size: 0.98rem; letter-spacing: -0.01em; }
+  .ver-tag {
+    font-size: 0.67rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--accent);
+  }
+  .sub { font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 440px; }
+
+  .telemetry-strip {
+    display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    padding: 4px 10px; border-radius: 999px;
+    background: var(--surface2); border: 1px solid var(--border);
+    font-size: 0.73rem; color: var(--muted);
+  }
+  .telemetry-strip .sep { opacity: 0.35; }
+  .telemetry-strip strong { color: var(--text); font-weight: 700; }
+
+  .nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .chip-btn {
+    cursor: pointer; border: 1px solid var(--border); background: var(--surface2); color: var(--text-soft);
+    padding: 6px 11px; border-radius: 9px; font-weight: 600; font-size: 0.77rem;
+    transition: all 0.16s ease; display: inline-flex; align-items: center; gap: 5px;
+    text-decoration: none;
+  }
+  .chip-btn:hover { border-color: var(--border-strong); color: var(--text); background: var(--surface3); transform: translateY(-0.5px); }
+  .chip-btn.active {
+    background: var(--accent-grad); color: #fff; border-color: transparent;
+    box-shadow: 0 3px 12px rgba(99,102,241,.28);
+  }
+  .chip-btn.active:hover { filter: brightness(1.06); }
+  .chip-btn.ghost { background: transparent; border-color: transparent; }
+  .chip-btn.ghost:hover { background: var(--surface2); border-color: var(--border); }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700;
+  }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .pill.hold { background: var(--danger-bg); color: var(--danger); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .pill.baton { background: rgba(99,102,241,.16); color: var(--accent2); border: 1px solid rgba(99,102,241,.3); }
+  .pill.done { background: var(--ok-bg); color: var(--ok); border: 1px solid rgba(52,211,153,.3); }
+  .pill.fail { background: var(--danger-bg); color: var(--danger); }
+
+  /* Workspace 2-column layout */
+  .workspace {
+    flex: 1; display: grid; grid-template-columns: 1fr 396px;
+    min-height: 0; overflow: hidden;
+  }
   .workspace.collapsed { grid-template-columns: 1fr 0px; }
-  @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; overflow-y: auto; } .sidebar { border-left: none !important; border-top: 1px solid var(--border); } }
-
-  .main-pane { display: flex; flex-direction: column; min-height: 0; padding: 12px 16px; }
-  .mode-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; padding: 7px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; }
-  .mode-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-  .mode-pill { cursor: pointer; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 0.79rem; font-weight: 600; }
-  .mode-pill.on { background: rgba(52,211,153,.16); border-color: var(--ok); color: var(--ok); }
-
-  .chat-scroll { flex: 1; overflow-y: auto; background: var(--chatbg); border: 1px solid var(--border); border-radius: 13px; padding: 14px; margin-bottom: 10px; }
-  .welcome { max-width: 640px; margin: 28px auto; text-align: center; padding: 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
-  .welcome h3 { margin: 0 0 8px 0; font-size: 1.08rem; }
-  .welcome p { margin: 0 0 14px 0; color: var(--muted); font-size: 0.86rem; }
-  .quick-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-
-  .msg { padding: 11px 14px; border-radius: 13px; margin-bottom: 10px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); position: relative; }
-  .msg.user { background: var(--userbg); border-color: var(--accent); margin-left: 8%; }
-  .msg.planner { border-left: 4px solid var(--planner); }
-  .msg.reviewer { border-left: 4px solid var(--reviewer); }
-  .msg.executor { border-left: 4px solid var(--executor); }
-  .msg.system { border-left: 4px solid var(--danger); background: rgba(248,113,113,.08); }
-  .msg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.77rem; color: var(--muted); margin-bottom: 6px; }
-  .msg-author { font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; }
-  .copy-btn { cursor: pointer; background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 6px; padding: 1px 7px; font-size: 0.72rem; }
-  .copy-btn:hover { color: var(--text); border-color: var(--accent); }
-
-  .md { font-size: 0.89rem; line-height: 1.62; word-break: break-word; }
-  .md h3, .md h4 { margin: 8px 0 4px 0; font-size: 0.95rem; color: var(--accent); }
-  .md p { margin: 4px 0; }
-  .md ul, .md ol { margin: 4px 0 4px 18px; padding: 0; }
-  .md li { margin: 2px 0; }
-  .md code { background: var(--surface2); padding: 1px 5px; border-radius: 5px; font-family: ui-monospace, Consolas, monospace; font-size: 0.83em; }
-  .md pre { background: var(--chatbg); border: 1px solid var(--border); padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 0.8rem; }
-  .md table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 0.82rem; }
-  .md th, .md td { border: 1px solid var(--border); padding: 5px 8px; text-align: left; }
-  .md th { background: var(--surface2); font-weight: 700; }
-
-  .composer-card { background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 10px; }
-  .composer-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 7px; }
-  .composer-row { display: flex; gap: 8px; align-items: flex-end; }
-  textarea, input, select { background: var(--chatbg); border: 1px solid var(--border); color: var(--text); border-radius: 9px; padding: 8px 10px; font-family: inherit; font-size: 0.86rem; }
-  textarea { flex: 1; min-height: 48px; max-height: 150px; resize: vertical; }
-  .send-btn { cursor: pointer; padding: 10px 18px; border-radius: 9px; border: none; background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff; font-weight: 700; font-size: 0.88rem; }
-  .send-btn:disabled { opacity: 0.6; cursor: wait; }
-
-  .sidebar { border-left: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
   .workspace.collapsed .sidebar { display: none; }
-  .side-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--border); flex-shrink: 0; }
-  .side-tab { cursor: pointer; padding: 10px 6px; border: none; background: transparent; color: var(--muted); font-weight: 700; font-size: 0.8rem; border-bottom: 2px solid transparent; }
-  .side-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--surface2); }
-  .side-body { flex: 1; overflow-y: auto; padding: 12px; }
-  .sec-title { font-size: 0.82rem; font-weight: 700; color: var(--accent); margin: 8px 0 6px 0; }
-  .card-mini { background: var(--chatbg); border: 1px solid var(--border); border-radius: 10px; padding: 9px; margin-bottom: 8px; font-size: 0.82rem; }
-  .card-mini.vault { border-color: rgba(248,113,113,.45); }
+  @media (max-width: 1020px) {
+    .workspace { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .telemetry-strip { display: none; }
+  }
+
+  /* Main Chat Column */
+  .main-pane {
+    display: flex; flex-direction: column; min-height: 0; position: relative;
+    padding: 12px 20px 16px 20px;
+  }
+  .chat-inner {
+    width: 100%; max-width: 920px; margin: 0 auto;
+    display: flex; flex-direction: column; flex: 1; min-height: 0;
+  }
+
+  .mode-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 10px; flex-shrink: 0;
+  }
+  .seg-group {
+    display: inline-flex; padding: 3px; gap: 3px;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 11px;
+  }
+  .mode-pill {
+    cursor: pointer; padding: 6px 13px; border-radius: 8px;
+    border: none; background: transparent; color: var(--muted);
+    font-size: 0.78rem; font-weight: 700; transition: all 0.16s ease;
+  }
+  .mode-pill:hover { color: var(--text); }
+  .mode-pill.on {
+    background: var(--surface-solid); color: var(--text);
+    box-shadow: 0 2px 8px rgba(0,0,0,.18);
+  }
+  .mode-actions { display: flex; gap: 6px; align-items: center; }
+
+  .banner {
+    background: var(--warn-bg); border: 1px solid rgba(251,191,36,.35);
+    color: var(--text); border-radius: 11px; padding: 8px 12px;
+    font-size: 0.78rem; margin-bottom: 10px; display: none; flex-shrink: 0;
+  }
+
+  .chat-scroll {
+    flex: 1; overflow-y: auto; padding: 8px 4px 12px 4px;
+    display: flex; flex-direction: column; gap: 14px;
+    scroll-behavior: smooth;
+  }
+
+  /* Welcome Hero */
+  .welcome {
+    margin: auto; text-align: center; max-width: 640px; padding: 28px 18px;
+  }
+  .welcome-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 999px; font-size: 0.73rem; font-weight: 700;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--accent);
+    margin-bottom: 14px;
+  }
+  .welcome h3 {
+    margin: 0 0 10px 0; font-size: 1.48rem; font-weight: 800; letter-spacing: -0.025em;
+    background: var(--accent-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .welcome p { margin: 0 0 22px 0; font-size: 0.88rem; color: var(--muted); line-height: 1.65; }
+  .quick-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;
+    text-align: left;
+  }
+  .starter-card {
+    cursor: pointer; border: 1px solid var(--border); background: var(--surface);
+    border-radius: 13px; padding: 13px 14px; transition: all 0.18s ease;
+    color: var(--text);
+  }
+  .starter-card:hover {
+    border-color: var(--accent); transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+  .starter-card .st-ic { font-size: 1.15rem; margin-bottom: 6px; }
+  .starter-card .st-t { font-weight: 700; font-size: 0.82rem; margin-bottom: 3px; }
+  .starter-card .st-d { font-size: 0.73rem; color: var(--muted); line-height: 1.45; }
+
+  /* Chat Messages */
+  .msg {
+    padding: 13px 16px; border-radius: 15px;
+    border: 1px solid var(--border); background: var(--surface);
+    box-shadow: 0 2px 10px rgba(0,0,0,.08);
+    line-height: 1.68; font-size: 0.9rem;
+    position: relative;
+    transition: border-color 0.15s;
+  }
+  .msg:hover { border-color: var(--border-strong); }
+  .msg.user {
+    background: var(--user-bg); border-color: var(--user-bd);
+    margin-left: auto; max-width: 82%; border-bottom-right-radius: 5px;
+  }
+  .msg.planner { border-left: 3px solid var(--accent); }
+  .msg.reviewer { border-left: 3px solid var(--accent2); }
+  .msg.executor { border-left: 3px solid var(--ok); }
+  .msg.system { border-color: var(--danger); background: var(--danger-bg); border-left: 3px solid var(--danger); }
+  .msg:not(.user):not(.planner):not(.reviewer):not(.executor):not(.system) { border-left: 3px solid var(--warn); }
+
+  .msg-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 7px; font-size: 0.76rem; color: var(--muted);
+  }
+  .msg-author {
+    font-weight: 700; color: var(--text); display: inline-flex; align-items: center; gap: 7px;
+    font-size: 0.82rem;
+  }
+  .avatar {
+    width: 24px; height: 24px; border-radius: 7px; background: var(--surface2);
+    border: 1px solid var(--border); display: inline-grid; place-items: center; font-size: 0.8rem;
+  }
+  .meta-right { display: inline-flex; align-items: center; gap: 7px; font-size: 0.72rem; }
+  .prov-chip {
+    padding: 2px 7px; border-radius: 6px; background: var(--surface2);
+    border: 1px solid var(--border); color: var(--text-soft); font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.69rem;
+  }
+  .copy-btn {
+    cursor: pointer; border: 1px solid var(--border); background: transparent;
+    color: var(--muted); border-radius: 6px; padding: 2px 7px; font-size: 0.7rem;
+    transition: all 0.14s;
+  }
+  .copy-btn:hover { color: var(--text); border-color: var(--accent); background: var(--surface2); }
+
+  /* Markdown typography */
+  .md h3, .md h4 { margin: 10px 0 5px 0; color: var(--text); font-size: 0.94rem; font-weight: 700; }
+  .md p { margin: 5px 0; color: var(--text-soft); }
+  .md strong { color: var(--text); }
+  .md ul, .md ol { margin: 5px 0 7px 18px; padding: 0; color: var(--text-soft); }
+  .md li { margin: 3px 0; }
+  .md code {
+    background: var(--code-bg); padding: 1px 6px; border-radius: 5px;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.82em;
+    color: var(--accent);
+  }
+  .md pre {
+    background: var(--code-bg); padding: 11px 13px; border-radius: 10px;
+    overflow-x: auto; border: 1px solid var(--border); margin: 8px 0;
+  }
+  .md pre code { background: transparent; padding: 0; color: var(--text); }
+  .md table {
+    width: 100%; border-collapse: collapse; margin: 9px 0; font-size: 0.82rem;
+    border-radius: 9px; overflow: hidden; border: 1px solid var(--border);
+  }
+  .md th, .md td { border-bottom: 1px solid var(--border); padding: 7px 10px; text-align: left; }
+  .md th { background: var(--surface2); color: var(--text); font-weight: 700; }
+  .md tr:last-child td { border-bottom: none; }
+  .baton-row { margin-top: 9px; display: flex; align-items: center; gap: 6px; }
+
+  .new-jump {
+    display: none; position: sticky; bottom: 8px; margin: 0 auto; width: fit-content; z-index: 6;
+    background: var(--accent-grad); color: #fff; border: none; border-radius: 999px;
+    padding: 6px 15px; font-weight: 700; font-size: 0.77rem; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(99,102,241,.4);
+  }
+
+  /* Floating Composer Dock */
+  .composer-card {
+    margin-top: 8px; flex-shrink: 0;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: 16px; padding: 10px 12px;
+    box-shadow: var(--shadow);
+    transition: border-color 0.16s, box-shadow 0.16s;
+  }
+  .composer-card:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(56,189,248,.16), var(--shadow);
+  }
+  .composer-tools {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    margin-bottom: 8px; padding-bottom: 7px; border-bottom: 1px solid var(--border);
+  }
+  .composer-row { display: flex; gap: 10px; align-items: flex-end; }
+  textarea, input, select {
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 9px;
+    padding: 7px 10px; font-family: inherit; font-size: 0.83rem;
+    outline: none; transition: border-color 0.15s, background 0.15s;
+  }
+  textarea:focus, input:focus, select:focus { border-color: var(--accent); }
+  #msgInput {
+    flex: 1; min-height: 44px; max-height: 150px; resize: vertical;
+    background: transparent; border: none; padding: 4px 2px; font-size: 0.92rem; line-height: 1.55;
+  }
+  .send-btn {
+    cursor: pointer; border: none; border-radius: 11px;
+    background: var(--accent-grad); color: #fff; font-weight: 700; font-size: 0.84rem;
+    padding: 0 18px; height: 40px; flex-shrink: 0;
+    box-shadow: 0 4px 14px rgba(99,102,241,.34);
+    transition: all 0.16s ease;
+  }
+  .send-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .send-btn:disabled { opacity: 0.55; cursor: wait; transform: none; }
+
+  /* Right Sidebar */
+  .sidebar {
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .side-tabs-wrap { padding: 10px 12px 8px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .side-tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+    background: var(--surface2); padding: 3px; border-radius: 10px; border: 1px solid var(--border);
+  }
+  .side-tab {
+    cursor: pointer; padding: 7px 6px; border: none; border-radius: 7px;
+    background: transparent; color: var(--muted); font-weight: 700; font-size: 0.77rem;
+    transition: all 0.15s;
+  }
+  .side-tab:hover { color: var(--text); }
+  .side-tab.active {
+    background: var(--surface-solid); color: var(--accent);
+    box-shadow: 0 1px 6px rgba(0,0,0,.18);
+  }
+  .side-body { flex: 1; overflow-y: auto; padding: 12px 13px; }
+  .side-foot {
+    padding: 8px 13px; border-top: 1px solid var(--border);
+    font-size: 0.71rem; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+    flex-shrink: 0;
+  }
+  .side-foot a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .side-foot a:hover { text-decoration: underline; }
+
+  .sec-title {
+    font-size: 0.75rem; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase;
+    color: var(--muted); margin: 12px 0 7px 0;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .sec-title:first-child { margin-top: 2px; }
+  .card-mini {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 11px; padding: 10px; margin-bottom: 8px; font-size: 0.8rem;
+  }
+  .card-mini.vault { border-color: rgba(251,113,133,.38); background: var(--danger-bg); }
+  .card-mini.accent-card { border-color: rgba(56,189,248,.35); }
   .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 7px; }
-  .banner { background: rgba(251,191,36,.14); border: 1px solid var(--warn); color: var(--text); border-radius: 9px; padding: 7px 10px; font-size: 0.8rem; margin-bottom: 8px; display: none; }
-  .new-jump { display:none; position:sticky; bottom:8px; margin:0 auto; width:fit-content; z-index:5; background:var(--accent); color:#0b1020; border:none; border-radius:999px; padding:5px 13px; font-weight:700; font-size:0.78rem; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,.35); }
 </style>
 </head>
 <body>
-  <div class="topbar">
+  <header class="topbar">
     <div class="brand-wrap">
       <div class="logo">M</div>
-      <div>
-        <div class="brand" id="tBrand">MAGI Business Core v0.1</div>
-        <div class="sub" id="tSub">正規BYOK・ゼロCookie・自律バトン協業・最小開示＆カナリア即HOLD</div>
+      <div class="brand-text">
+        <div class="brand-row">
+          <span class="brand" id="tBrand">MAGI Business Core</span>
+          <span class="ver-tag">v0.1</span>
+        </div>
+        <div class="sub" id="tSub">正規BYOK・ゼロCookie・16社対応・自律バトン協業＆カナリア即HOLD</div>
       </div>
     </div>
-    <div class="nav">
-      <button id="btnTheme" class="chip-btn" onclick="toggleTheme()">🌙/☀️</button>
-      <button id="btnLang" class="chip-btn" onclick="toggleLang()">🇯🇵 JP / EN</button>
-      <button id="btnPanel" class="chip-btn" onclick="toggleSidebar()">⚙ 設定パネル</button>
-    </div>
-  </div>
 
-  <div class="statusbar">
-    <span><span id="tGuardLbl">安全状態</span>: <span id="guardPill" class="pill ok">READY</span></span>
-    <span>🔒 <span id="tVaultLbl">Vault保護</span>: <strong id="vaultCnt">0</strong></span>
-    <span>🛡️ <span id="tLeakLbl">漏洩遮断</span>: <strong id="leakCnt">0</strong></span>
-    <span>🔁 <span id="tDedupLbl">重複抑止</span>: <strong id="dedupCnt">0</strong></span>
-    <span>👻 <span id="tStaleLbl">旧制約遮断</span>: <strong id="staleCnt">0</strong></span>
-    <button id="btnClearHold" class="chip-btn" style="display:none;border-color:var(--warn);color:var(--warn);" onclick="clearHold()">HOLD解除</button>
-  </div>
+    <div class="telemetry-strip">
+      <span><span id="tGuardLbl">安全</span> <span id="guardPill" class="pill ok">READY</span></span>
+      <span class="sep">|</span>
+      <span>🔒 <span id="tVaultLbl">Vault</span> <strong id="vaultCnt">0</strong></span>
+      <span class="sep">|</span>
+      <span>🛡️ <span id="tLeakLbl">遮断</span> <strong id="leakCnt">0</strong></span>
+      <span class="sep">|</span>
+      <span>🔁 <span id="tDedupLbl">重複</span> <strong id="dedupCnt">0</strong></span>
+      <span class="sep">|</span>
+      <span>👻 <span id="tStaleLbl">旧版</span> <strong id="staleCnt">0</strong></span>
+      <button id="btnClearHold" class="chip-btn" style="display:none;padding:2px 8px;border-color:var(--warn);color:var(--warn);" onclick="clearHold()">HOLD解除</button>
+    </div>
+
+    <div class="nav">
+      <button id="btnTheme" class="chip-btn" onclick="toggleTheme()" title="Theme">🌙 / ☀️</button>
+      <button id="btnLang" class="chip-btn" onclick="toggleLang()">🇯🇵 JP → EN</button>
+      <button id="btnPanel" class="chip-btn active" onclick="toggleSidebar()">⚙ 設定</button>
+    </div>
+  </header>
 
   <div id="mainView" class="workspace">
-    <div class="main-pane">
-      <div class="mode-bar">
-        <div class="mode-group">
-          <button id="btnModeCollab" class="mode-pill on" onclick="setMode('collaborate')">🤝 自律バトン協業</button>
-          <button id="btnModeIso" class="mode-pill" onclick="setMode('isolated')">🧱 隔壁（独立比較）</button>
+    <main class="main-pane">
+      <div class="chat-inner">
+        <div class="mode-bar">
+          <div class="seg-group">
+            <button id="btnModeCollab" class="mode-pill on" onclick="setMode('collaborate')">🤝 自律バトン協業</button>
+            <button id="btnModeIso" class="mode-pill" onclick="setMode('isolated')">🧱 隔壁（独立比較）</button>
+          </div>
+          <div class="mode-actions">
+            <a href="/api/export/md" class="chip-btn ghost" id="tExportBtn">⬇ MD保存</a>
+            <button class="chip-btn ghost" id="tClearBtn" onclick="clearChat()">🗑 クリア</button>
+          </div>
         </div>
-        <div class="mode-group">
-          <a href="/api/export/md" class="chip-btn" style="text-decoration:none;" id="tExportBtn">⬇ MD保存</a>
-          <button class="chip-btn" id="tClearBtn" onclick="clearChat()">🗑 履歴クリア</button>
+
+        <div id="mockBanner" class="banner"></div>
+        <div class="chat-scroll" id="chatBox"></div>
+        <button id="newJumpBtn" class="new-jump" onclick="jumpToBottom()">↓ 新着メッセージ</button>
+
+        <div class="composer-card">
+          <div class="composer-tools">
+            <label class="chip-btn ghost" style="padding:4px 9px;" id="tAttachLbl">
+              <span id="tAttachTxt">📎 ファイル添付</span>
+              <input type="file" id="fileInput" accept=".txt,.md,.csv,.json,.py,.js,.html" style="display:none;" onchange="attachFile(this)" />
+            </label>
+            <button class="chip-btn ghost" style="padding:4px 9px;" id="tSample1" onclick="fillSample(1)">💡 導入手順</button>
+            <button class="chip-btn ghost" style="padding:4px 9px;" id="tSample2" onclick="fillSample(2)">📊 計算＋表</button>
+            <button class="chip-btn ghost" style="padding:4px 9px;" id="tDupBtn" onclick="sendDuplicateTest()">🔁 重複テスト</button>
+            <span id="attachBadge" style="font-size:0.74rem;color:var(--ok);margin-left:auto;"></span>
+          </div>
+          <div class="composer-row">
+            <textarea id="msgInput" placeholder="ゴールを入力して Ctrl+Enter で送信（誰に回すかはAI同士が自律判断します）..." onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();sendChat();}"></textarea>
+            <button class="send-btn" id="tSendBtn" onclick="sendChat()">送信 ↵</button>
+          </div>
         </div>
       </div>
-
-      <div id="mockBanner" class="banner"></div>
-      <div class="chat-scroll" id="chatBox"></div>
-      <button id="newJumpBtn" class="new-jump" onclick="jumpToBottom()">↓ 新着メッセージ</button>
-
-      <div class="composer-card">
-        <div class="composer-tools">
-          <label class="chip-btn" style="display:inline-flex;align-items:center;gap:4px;" id="tAttachLbl">
-            <span id="tAttachTxt">📎 ファイル添付</span>
-            <input type="file" id="fileInput" accept=".txt,.md,.csv,.json,.py,.js,.html" style="display:none;" onchange="attachFile(this)" />
-          </label>
-          <button class="chip-btn" id="tSample1" onclick="fillSample(1)">💡 導入手順を協業作成</button>
-          <button class="chip-btn" id="tSample2" onclick="fillSample(2)">📊 計算＋表を作成</button>
-          <button class="chip-btn" id="tDupBtn" onclick="sendDuplicateTest()">🔁 重複テスト</button>
-          <span id="attachBadge" style="font-size:0.75rem;color:var(--ok);"></span>
-        </div>
-        <div class="composer-row">
-          <textarea id="msgInput" placeholder="ゴールを入力して Ctrl+Enter で送信（誰に回すかはAI同士が自律判断します）..." onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();sendChat();}"></textarea>
-          <button class="send-btn" id="tSendBtn" onclick="sendChat()">送信</button>
-        </div>
-      </div>
-    </div>
+    </main>
 
     <aside class="sidebar">
-      <div class="side-tabs">
-        <button id="stConn" class="side-tab active" onclick="switchSide('conn')">🔌 接続</button>
-        <button id="stSafe" class="side-tab" onclick="switchSide('safe')">🛡️ 安全</button>
-        <button id="stTeam" class="side-tab" onclick="switchSide('team')">👥 チーム</button>
+      <div class="side-tabs-wrap">
+        <div class="side-tabs">
+          <button id="stConn" class="side-tab active" onclick="switchSide('conn')">🔌 接続</button>
+          <button id="stSafe" class="side-tab" onclick="switchSide('safe')">🛡️ 安全</button>
+          <button id="stTeam" class="side-tab" onclick="switchSide('team')">👥 チーム</button>
+        </div>
       </div>
 
       <div class="side-body">
@@ -173,19 +481,21 @@
           <div id="seatsBox"></div>
 
           <div class="sec-title" id="tKeySetup">APIキー / URL登録（ローカル .env のみ保存・ゼロCookie）</div>
-          <div class="row">
-            <select id="cfgProv" style="width:100%;" onchange="updateKeyDocHint()"></select>
+          <div class="card-mini">
+            <div class="row">
+              <select id="cfgProv" style="width:100%;" onchange="updateKeyDocHint()"></select>
+            </div>
+            <div class="row" style="flex-wrap:nowrap;">
+              <input id="cfgVal" type="password" placeholder="APIキーまたはURLを入力" style="flex:1;min-width:0;" />
+              <button class="chip-btn active" id="tSaveBtn" onclick="saveKey()" style="white-space:nowrap;">保存</button>
+            </div>
+            <div id="keyDocsBox" style="font-size:0.74rem;color:var(--muted);line-height:1.55;"></div>
           </div>
-          <div class="row">
-            <input id="cfgVal" type="password" placeholder="APIキーまたはエンドポイントURLを入力" style="flex:1;min-width:0;" />
-            <button class="chip-btn active" id="tSaveBtn" onclick="saveKey()">保存</button>
-          </div>
-          <div id="keyDocsBox" style="font-size:0.75rem;color:var(--muted);margin-bottom:10px;line-height:1.6;"></div>
 
           <div class="sec-title" id="tDiagTitle">1クリック疎通診断（全16社対応）</div>
-          <div class="row">
+          <div class="row" style="flex-wrap:nowrap;">
             <select id="diagProv" style="flex:1;min-width:0;"></select>
-            <button class="chip-btn active" id="tDiagBtn" onclick="testProv(document.getElementById('diagProv').value)">🔌 診断する</button>
+            <button class="chip-btn active" id="tDiagBtn" onclick="testProv(document.getElementById('diagProv').value)" style="white-space:nowrap;">🔌 診断</button>
           </div>
           <div id="diagBox" class="card-mini" style="color:var(--muted);">診断未実行（キー値は画面に返却されません）</div>
         </div>
@@ -194,12 +504,12 @@
         <div id="sideSafe" style="display:none;">
           <div class="sec-title" id="tConsTitle">最小開示制約（単調リビジョン管理）</div>
           <div id="consBox"></div>
-          <div class="row">
-            <input id="cRule" placeholder="新ルール（例: 最短ルート優先）" style="flex:1;" />
-            <input id="cRev" type="number" value="2" style="width:64px;" />
-            <button class="chip-btn active" id="tConsBtn" onclick="updateConstraint()">更新</button>
+          <div class="row" style="flex-wrap:nowrap;">
+            <input id="cRule" placeholder="新ルール（例: 最短ルート優先）" style="flex:1;min-width:0;" />
+            <input id="cRev" type="number" value="2" style="width:58px;" />
+            <button class="chip-btn active" id="tConsBtn" onclick="updateConstraint()" style="white-space:nowrap;">更新</button>
           </div>
-          <div id="consMsg" style="font-size:0.74rem;color:var(--muted);margin-bottom:12px;">※現行 rev 以下は旧制約復活として自動遮断</div>
+          <div id="consMsg" style="font-size:0.73rem;color:var(--muted);margin-bottom:14px;">※現行 rev 以下は旧制約復活として自動遮断</div>
 
           <div class="sec-title" id="tVaultTitle">Vault機密シールド（外部非開示＆送信前即HOLD）</div>
           <div id="vaultBox"></div>
@@ -208,32 +518,39 @@
             <input id="vSecret" type="password" placeholder="保護したい機密文字列" style="flex:1;min-width:0;" />
             <button class="chip-btn active" id="tVaultBtn" onclick="addVault()" style="white-space:nowrap;">登録</button>
           </div>
-          <div id="tVaultHelp" style="font-size:0.74rem;color:var(--muted);">ここに登録した文字列をうっかりチャットや添付ファイルへ混ぜると、外部送信0バイトで即 HOLD 停止します。</div>
+          <div id="tVaultHelp" style="font-size:0.73rem;color:var(--muted);line-height:1.55;">ここに登録した文字列をうっかりチャットや添付ファイルへ混ぜると、外部送信0バイトで即 HOLD 停止します。</div>
         </div>
 
         <!-- Side Tab 3: Team Customization -->
         <div id="sideTeam" style="display:none;">
-          <div class="sec-title" id="tTeamTitle">業務チームメンバー（可変・追加/削除/ON-OFF可）</div>
-          <div class="card-mini" style="border-color:var(--accent);">
-            <div id="tAddSeatHdr" style="font-weight:700;margin-bottom:5px;font-size:0.8rem;">➕ 新しいAI席を追加（最大12席・全16社対応）</div>
-            <div class="row">
+          <div class="sec-title" id="tTeamTitle">業務チームメンバー（可変1〜12席）</div>
+          <div class="card-mini accent-card">
+            <div id="tAddSeatHdr" style="font-weight:700;margin-bottom:7px;font-size:0.8rem;color:var(--accent);">➕ 新しいAI席を追加（最大12席・全16社対応）</div>
+            <div class="row" style="flex-wrap:nowrap;">
               <input id="newSeatId" placeholder="席ID (例: grok)" style="width:108px;min-width:0;" />
-              <input id="newSeatName" placeholder="表示名 (例: Grok 調査担当)" style="flex:1;min-width:0;" />
+              <input id="newSeatName" placeholder="表示名 (例: Grok 調査)" style="flex:1;min-width:0;" />
             </div>
             <div class="row">
-              <select id="newSeatProv" style="flex:1;min-width:0;"></select>
+              <select id="newSeatProv" style="width:100%;"></select>
             </div>
-            <div class="row">
-              <input id="newSeatLabel" placeholder="AI表示名 (任意・例: Grok 3)" style="flex:1;min-width:0;" />
+            <div class="row" style="flex-wrap:nowrap;">
+              <input id="newSeatLabel" placeholder="AI表示名 (任意)" style="flex:1;min-width:0;" />
               <input id="newSeatModel" placeholder="モデルID (任意)" style="width:120px;min-width:0;" />
             </div>
-            <textarea id="newSeatRole" placeholder="役割・担当範囲（例: 最新トレンド調査と反証を担当）" style="width:100%;min-height:44px;margin-bottom:6px;"></textarea>
-            <button class="chip-btn active" id="tAddSeatBtn" onclick="addNewSeat()">➕ 席を追加</button>
-            <span id="addSeatMsg" style="font-size:0.74rem;color:var(--muted);margin-left:6px;"></span>
+            <textarea id="newSeatRole" placeholder="役割・担当範囲（例: 最新トレンド調査と反証を担当）" style="width:100%;min-height:46px;margin-bottom:7px;"></textarea>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button class="chip-btn active" id="tAddSeatBtn" onclick="addNewSeat()">➕ 席を追加</button>
+              <span id="addSeatMsg" style="font-size:0.73rem;color:var(--muted);"></span>
+            </div>
           </div>
           <div id="teamEditor"></div>
         </div>
       </div>
+
+      <footer class="side-foot">
+        <span>Built by <strong>NEXDOOR Works</strong></span>
+        <a href="https://github.com/shironenana-ops/magi-business-core" target="_blank" rel="noopener noreferrer">GitHub · MAGI ↗</a>
+      </footer>
     </aside>
   </div>
 
@@ -251,26 +568,31 @@ document.documentElement.setAttribute("data-theme", currentTheme);
 
 const I18N = {
   ja: {
-    brand: "MAGI Business Core v0.1",
-    sub: "正規BYOK・ゼロCookie・自律バトン協業・最小開示＆カナリア即HOLD",
-    tabMain: "🖥️ 統合AI窓", tabChaos: "🧪 障害検証", panel: "⚙ 設定パネル",
-    guard: "安全状態", vault: "Vault保護", leak: "漏洩遮断", dedup: "重複抑止", stale: "旧制約遮断",
+    brand: "MAGI Business Core",
+    sub: "正規BYOK・ゼロCookie・16社対応・自律バトン協業＆カナリア即HOLD",
+    panel: "⚙ 設定",
+    guard: "安全", vault: "Vault", leak: "遮断", dedup: "重複", stale: "旧版",
     modeCollab: "🤝 自律バトン協業", modeIso: "🧱 隔壁（独立比較）",
-    exp: "⬇ MD保存", clear: "🗑 履歴クリア", attach: "📎 ファイル添付",
-    s1: "💡 導入手順を協業作成", s2: "📊 計算＋表を作成", dup: "🔁 重複テスト", send: "送信",
+    exp: "⬇ MD保存", clear: "🗑 クリア", attach: "📎 ファイル添付",
+    s1: "💡 導入手順を協業作成", s2: "📊 計算＋表を作成", dup: "🔁 重複テスト", send: "送信 ↵",
     ph: "ゴールを入力して Ctrl+Enter で送信（誰に回すかはAI同士が自律判断します）...",
     sample1: "新製品の安全で失敗しない導入手順を作って",
     sample2: "1から99までの数値を順に掛け算して、見やすい表にまとめて",
-    mockBanner: "🧪 <strong>Offline Mock 席があります。</strong>右の「🔌 接続」タブで Gemini / OpenAI / Claude / Ollama を登録すると自動で本物AIに切り替わります。",
-    welcomeH: "ようこそ！MAGI 業務向け統合AI窓へ",
-    welcomeP: "ゴールを1行投げるだけで、Planner・Reviewer・Executor が自律バトンで協業します（個人情報はVault保護＆送信前カナリア遮断つき）。",
+    sample3: "この要件の抜け漏れ・セキュリティ境界・運用リスクを独立視点で厳しく監査して",
+    mockBanner: "🧪 <strong>Offline Mock 席があります。</strong>右の「🔌 接続」タブで Gemini / OpenAI / Claude / Ollama 等16社から登録すると自動で実AIに切り替わります。",
+    welcomeBadge: "✨ ゼロ依存 · 16社公式BYOK＆ローカルLLM対応",
+    welcomeH: "複数AIが、安全にバトンを繋ぐ仕事場。",
+    welcomeP: "ゴールを1行投げるだけで、各席のAIが自律バトンで協業＆エラー時フェイルオーバー診断。生PIIはローカルVaultに隔離し、送信前カナリア遮断で業務利用を守ります。",
+    card1T: "🤝 自律バトンで導入計画", card1D: "設計→監査→チェックリスト化まで自動連携",
+    card2T: "📊 計算とMarkdown表", card2D: "99!の整理と妥当性チェックを自動検証",
+    card3T: "🧱 隔壁モードで独立監査", card3D: "他AIの出力を見ずにブラインド反証比較",
     copy: "📋 コピー", copied: "✓ コピー済",
     stConn: "🔌 接続", stSafe: "🛡️ 安全", stTeam: "👥 チーム",
     seatRoute: "各席の接続先AI",
     keySetup: "APIキー / URL登録（ローカル .env のみ保存・ゼロCookie）",
     saveBtn: "保存",
     diagTitle: "1クリック疎通診断（全16社対応）",
-    diagBtn: "🔌 診断する",
+    diagBtn: "🔌 診断",
     diagInit: "診断未実行（キー値は画面に返却されません）",
     consTitle: "最小開示制約（単調リビジョン管理）",
     consPh: "新ルール（例: 最短ルート優先）",
@@ -279,27 +601,32 @@ const I18N = {
     vaultTitle: "Vault機密シールド（外部非開示＆送信前即HOLD）",
     vLabelPh: "ラベル", vSecPh: "保護したい機密文字列", vBtn: "登録",
     vaultHelp: "ここに登録した文字列をうっかりチャットや添付ファイルへ混ぜると、外部送信0バイトで即 HOLD 停止します。",
-    teamTitle: "業務チームメンバー（可変・追加/削除/ON-OFF可）",
+    teamTitle: "業務チームメンバー（可変1〜12席）",
     addSeatHdr: "➕ 新しいAI席を追加（最大12席・全16社対応）",
-    nsIdPh: "席ID (例: grok)", nsNamePh: "表示名 (例: Grok 調査担当)",
-    nsLblPh: "AI表示名 (任意・例: Grok 3)", nsModPh: "モデルID (任意)",
+    nsIdPh: "席ID (例: grok)", nsNamePh: "表示名 (例: Grok 調査)",
+    nsLblPh: "AI表示名 (任意)", nsModPh: "モデルID (任意)",
     nsRolePh: "役割・担当範囲（例: 最新トレンド調査と反証を担当）",
     addSeatBtn: "➕ 席を追加", delBtn: "🗑 削除", namePh: "表示名",
   },
   en: {
-    brand: "MAGI Business Core v0.1",
-    sub: "Official BYOK · Zero Cookie · Autonomous Baton Relay · Min-Disclosure & Canary HOLD",
-    tabMain: "🖥️ AI Window", tabChaos: "🧪 Chaos Console", panel: "⚙ Settings",
-    guard: "Guard", vault: "Vault", leak: "Leaks Blocked", dedup: "Dedup", stale: "Stale Blocked",
-    modeCollab: "🤝 Autonomous Baton Relay", modeIso: "🧱 Isolated Blind",
+    brand: "MAGI Business Core",
+    sub: "Official BYOK · Zero Cookie · 16 Providers · Autonomous Baton & Canary HOLD",
+    panel: "⚙ Panel",
+    guard: "Guard", vault: "Vault", leak: "Blocked", dedup: "Dedup", stale: "Stale",
+    modeCollab: "🤝 Autonomous Baton", modeIso: "🧱 Isolated Blind",
     exp: "⬇ Export MD", clear: "🗑 Clear", attach: "📎 Attach File",
-    s1: "💡 Rollout Plan Relay", s2: "📊 Factorial Table", dup: "🔁 Dedup Test", send: "Send",
-    ph: "Enter your goal & press Ctrl+Enter (agents pass the baton automatically)...",
+    s1: "💡 Rollout Plan", s2: "📊 Factorial Table", dup: "🔁 Dedup Test", send: "Send ↵",
+    ph: "State your goal & press Ctrl+Enter (seats pass the baton automatically)...",
     sample1: "Create a safe, failure-proof rollout plan for a new product.",
     sample2: "Multiply integers from 1 to 99 sequentially and present a clear summary table.",
-    mockBanner: "🧪 <strong>Offline Mock seat(s) active.</strong> Open the '🔌 Connections' tab on the right to register Gemini / OpenAI / Claude / Ollama or any of 16 providers.",
-    welcomeH: "Welcome to MAGI Business Integrated AI Window",
-    welcomeP: "State one goal and let Planner, Reviewer, and Executor collaborate via bounded autonomous baton relay (with Vault PII Shield & Fail-Closed HOLD).",
+    sample3: "Independently audit this rollout for blind spots, security boundaries, and operational risks.",
+    mockBanner: "🧪 <strong>Offline Mock seat(s) active.</strong> Open '🔌 Connections' on the right to connect Gemini, OpenAI, Claude, Ollama, or any of 16 providers.",
+    welcomeBadge: "✨ Zero-Dependency · 16 Official BYOK & Local LLM Providers",
+    welcomeH: "Multi-AI Collaboration, Built for Real Work.",
+    welcomeP: "Give one goal and let 1–12 customizable AI seats relay autonomously with error-resilient failover diagnosis — protected by Local Vault PII Shield & Fail-Closed HOLD.",
+    card1T: "🤝 Autonomous Rollout Plan", card1D: "Design → Audit → Actionable checklist relay",
+    card2T: "📊 Calculation & Table", card2D: "Structured Markdown table with audit check",
+    card3T: "🧱 Isolated Blind Audit", card3D: "Independent parallel verification with zero bias",
     copy: "📋 Copy", copied: "✓ Copied",
     stConn: "🔌 Connections", stSafe: "🛡️ Safety", stTeam: "👥 Team",
     seatRoute: "AI Seat Routing",
@@ -315,7 +642,7 @@ const I18N = {
     vaultTitle: "Vault Secret Shield (Hidden & Pre-Flight HOLD)",
     vLabelPh: "Label", vSecPh: "Secret string to protect", vBtn: "Protect",
     vaultHelp: "If any registered secret accidentally enters chat or attached files, outbound dispatch halts with HOLD (0 bytes sent).",
-    teamTitle: "Team Members (Variable 1–12 Seats · Add / Delete / Toggle)",
+    teamTitle: "Team Members (Variable 1–12 Seats)",
     addSeatHdr: "➕ Add New AI Seat (Max 12 · 16 Providers)",
     nsIdPh: "Seat ID (e.g. grok)", nsNamePh: "Display Name (e.g. Grok Research)",
     nsLblPh: "AI Badge Label (optional)", nsModPh: "Model ID (optional)",
@@ -334,8 +661,8 @@ function renderMd(raw) {
   if (bm) {
     text = text.slice(0, bm.index).trimEnd();
     const tgt = (bm[1] || "").toLowerCase();
-    if (!tgt || tgt === "done") batonHtml = `<div class="pill done">✅ ${currentLang==="en"?"Consensus Reached · DONE":"合意完了 · DONE"}</div>`;
-    else batonHtml = `<div class="pill baton">🏃 ${currentLang==="en"?"Baton → @":"バトン → @"}${esc(tgt)}</div>`;
+    if (!tgt || tgt === "done") batonHtml = `<div class="baton-row"><span class="pill done">✅ ${currentLang==="en"?"Consensus Reached · DONE":"合意完了 · DONE"}</span></div>`;
+    else batonHtml = `<div class="baton-row"><span class="pill baton">🏃 ${currentLang==="en"?"Baton → @":"バトン → @"}${esc(tgt)}</span></div>`;
   }
 
   const lines = esc(text).split(/\r?\n/);
@@ -356,7 +683,6 @@ function renderMd(raw) {
     }
     if (inCode) { html += l + "\n"; continue; }
 
-    // Markdown table
     if (/^\|.+\|$/.test(l.trim())) {
       closeLists();
       const cells = l.trim().slice(1, -1).split("|").map(c => c.trim());
@@ -386,7 +712,7 @@ function renderMd(raw) {
       html += `<li>${inline(l.replace(/^\s*[-*]\s+/, ""))}</li>`;
     } else if (l.trim() === "---") {
       closeLists();
-      html += '<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">';
+      html += '<hr style="border:none;border-top:1px solid var(--border);margin:9px 0;">';
     } else if (l.trim() === "") {
       closeLists();
     } else {
@@ -466,7 +792,9 @@ function toggleLang() {
 }
 
 function toggleSidebar() {
-  document.getElementById("mainView").classList.toggle("collapsed");
+  const mv = document.getElementById("mainView");
+  mv.classList.toggle("collapsed");
+  document.getElementById("btnPanel").classList.toggle("active", !mv.classList.contains("collapsed"));
 }
 
 function jumpToBottom() {
@@ -489,8 +817,15 @@ function setMode(m) {
 }
 
 function fillSample(n) {
-  document.getElementById("msgInput").value = n === 1 ? I18N[currentLang].sample1 : I18N[currentLang].sample2;
+  const t = I18N[currentLang];
+  document.getElementById("msgInput").value = n === 1 ? t.sample1 : (n === 2 ? t.sample2 : t.sample3);
   document.getElementById("msgInput").focus();
+}
+
+function launchStarter(n, mode) {
+  setMode(mode);
+  fillSample(n);
+  sendChat();
 }
 
 function attachFile(input) {
@@ -524,7 +859,7 @@ async function refreshState() {
   const gp = document.getElementById("guardPill");
   gp.className = "pill " + (g.hold_flag ? "hold" : "ok");
   gp.textContent = g.hold_flag ? ("HOLD: " + g.hold_reason) : "READY";
-  document.getElementById("btnClearHold").style.display = g.hold_flag ? "inline-block" : "none";
+  document.getElementById("btnClearHold").style.display = g.hold_flag ? "inline-flex" : "none";
   document.getElementById("vaultCnt").textContent = d.vault_protected.length;
   document.getElementById("leakCnt").textContent = g.blocked_leaks;
   document.getElementById("dedupCnt").textContent = g.dedup_skips;
@@ -540,11 +875,25 @@ async function refreshState() {
   if (msgKey !== lastRenderedMsgKey) {
     if (!d.messages.length) {
       cb.innerHTML = `<div class="welcome">
+        <div class="welcome-badge">${t.welcomeBadge}</div>
         <h3>${t.welcomeH}</h3>
         <p>${t.welcomeP}</p>
         <div class="quick-grid">
-          <button class="chip-btn active" onclick="fillSample(1);sendChat();">${t.s1}</button>
-          <button class="chip-btn" onclick="fillSample(2);sendChat();">${t.s2}</button>
+          <div class="starter-card" onclick="launchStarter(1, 'collaborate')">
+            <div class="st-ic">🤝</div>
+            <div class="st-t">${t.card1T}</div>
+            <div class="st-d">${t.card1D}</div>
+          </div>
+          <div class="starter-card" onclick="launchStarter(2, 'collaborate')">
+            <div class="st-ic">📊</div>
+            <div class="st-t">${t.card2T}</div>
+            <div class="st-d">${t.card2D}</div>
+          </div>
+          <div class="starter-card" onclick="launchStarter(3, 'isolated')">
+            <div class="st-ic">🧱</div>
+            <div class="st-t">${t.card3T}</div>
+            <div class="st-d">${t.card3D}</div>
+          </div>
         </div>
       </div>`;
       document.getElementById("newJumpBtn").style.display = "none";
@@ -552,9 +901,13 @@ async function refreshState() {
       cb.innerHTML = d.messages.map((m, i) => `
         <div class="msg ${esc(m.seat_id)}">
           <div class="msg-head">
-            <span class="msg-author">${seatIcon(m.seat_id)} ${esc(m.sender_name)}</span>
-            <span>
-              ${esc(m.provider)} · ${esc(m.created_at.slice(11,19))}
+            <span class="msg-author">
+              <span class="avatar">${seatIcon(m.seat_id)}</span>
+              <span>${esc(m.sender_name)}</span>
+            </span>
+            <span class="meta-right">
+              <span class="prov-chip">${esc(m.provider)}</span>
+              <span>${esc(m.created_at.slice(11,19))}</span>
               <button class="copy-btn" onclick="copyText(${i}, this)">${t.copy}</button>
             </span>
           </div>
@@ -584,7 +937,6 @@ async function refreshState() {
     return `<option value="${esc(p.id)}" ${selectedId===p.id?"selected":""}>${esc(pLbl(p))}${ok?" ✓":""}</option>`;
   }).join("");
 
-  // Populate dynamic provider dropdowns while preserving current user selection
   const newSeatProvEl = document.getElementById("newSeatProv");
   if (newSeatProvEl) {
     const prev = newSeatProvEl.value || "gemini";
@@ -611,21 +963,21 @@ async function refreshState() {
   document.getElementById("seatsBox").innerHTML = orderedIds.map(sid => {
     const s = d.seats[sid];
     return `
-    <div class="card-mini" style="${s.enabled?'':'opacity:0.55;'}">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">
-        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-          <input type="checkbox" ${s.enabled?"checked":""} onchange="toggleSeatEnabled('${sid}', this.checked)" title="ON/OFF" />
+    <div class="card-mini" style="${s.enabled?'':'opacity:0.52;'}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;">
+          <input type="checkbox" ${s.enabled?"checked":""} onchange="toggleSeatEnabled('${sid}', this.checked)" title="ON/OFF" style="margin:0;" />
           <strong>${seatIcon(sid)} ${esc(currentLang==="en"?s.name_en:s.name)}</strong>
-          <span style="color:var(--muted);font-size:0.72rem;">@${esc(sid)}</span>
+          <span style="color:var(--muted);font-size:0.7rem;">@${esc(sid)}</span>
         </span>
-        <select id="sp_${sid}" style="max-width:165px;" onchange="setSeat('${sid}', this.value)">
+        <select id="sp_${sid}" style="max-width:160px;padding:4px 7px;font-size:0.76rem;" onchange="setSeat('${sid}', this.value)">
           ${provOptionsHtml(s.provider)}
         </select>
       </div>
-      <div class="row" style="margin-bottom:0;">
-        <input id="spl_${sid}" value="${esc(s.provider_label||"")}" placeholder="${currentLang==="en"?"Custom AI Label":"接続先AI名称（任意）"}" style="flex:1;min-width:0;padding:5px 7px;font-size:0.77rem;" />
-        <input id="spm_${sid}" value="${esc(s.custom_model||"")}" placeholder="${esc((d.providers[s.provider]&&d.providers[s.provider].model)||"Model ID")}" style="width:118px;min-width:0;padding:5px 7px;font-size:0.77rem;" />
-        <button class="chip-btn" style="padding:4px 8px;font-size:0.74rem;" onclick="saveSeatAi('${sid}')">${currentLang==="en"?"Set":"反映"}</button>
+      <div class="row" style="margin-bottom:0;flex-wrap:nowrap;">
+        <input id="spl_${sid}" value="${esc(s.provider_label||"")}" placeholder="${currentLang==="en"?"Custom AI Label":"接続先AI名称（任意）"}" style="flex:1;min-width:0;padding:5px 8px;font-size:0.75rem;" />
+        <input id="spm_${sid}" value="${esc(s.custom_model||"")}" placeholder="${esc((d.providers[s.provider]&&d.providers[s.provider].model)||"Model ID")}" style="width:116px;min-width:0;padding:5px 8px;font-size:0.75rem;" />
+        <button class="chip-btn" style="padding:4px 9px;font-size:0.73rem;white-space:nowrap;" onclick="saveSeatAi('${sid}')">${currentLang==="en"?"Set":"反映"}</button>
       </div>
     </div>`;
   }).join("");
@@ -634,7 +986,7 @@ async function refreshState() {
     const isEn = currentLang === "en";
     const ruleDisp = (isEn && c.rule === "階段のないルートを優先する") ? "Prefer stair-free route" : c.rule;
     const scopeDisp = (isEn && c.scope === "同行者ありの移動フェーズ") ? "Mobility phase with companion" : c.scope;
-    return `<div class="card-mini"><strong>${esc(c.constraint_id)}</strong> <span class="pill ok">rev=${c.revision}</span><br>${esc(ruleDisp)}<br><span style="color:var(--muted);font-size:0.74rem;">scope: ${esc(scopeDisp)}</span></div>`;
+    return `<div class="card-mini"><strong>${esc(c.constraint_id)}</strong> <span class="pill ok">rev=${c.revision}</span><div style="margin-top:4px;font-weight:600;">${esc(ruleDisp)}</div><div style="color:var(--muted);font-size:0.73rem;margin-top:2px;">scope: ${esc(scopeDisp)}</div></div>`;
   }).join("");
 
   document.getElementById("vaultBox").innerHTML = d.vault_protected.length ? d.vault_protected.map(v => `
@@ -647,12 +999,12 @@ async function refreshState() {
     const dispRole = currentLang === "en" ? s.role_en : s.role;
     return `
     <div class="card-mini">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
         <strong>${seatIcon(sid)} @${esc(sid)}</strong>
-        <button class="chip-btn" style="padding:2px 7px;font-size:0.72rem;border-color:var(--danger);color:var(--danger);" onclick="deleteSeat('${sid}')">${t.delBtn}</button>
+        <button class="chip-btn" style="padding:2px 8px;font-size:0.71rem;border-color:rgba(251,113,133,.4);color:var(--danger);" onclick="deleteSeat('${sid}')">${t.delBtn}</button>
       </div>
-      <input id="tn_${sid}" value="${esc(dispName)}" placeholder="${t.namePh}" style="width:100%;margin-bottom:5px;" />
-      <textarea id="tr_${sid}" style="width:100%;min-height:54px;margin-bottom:5px;">${esc(dispRole)}</textarea>
+      <input id="tn_${sid}" value="${esc(dispName)}" placeholder="${t.namePh}" style="width:100%;margin-bottom:6px;" />
+      <textarea id="tr_${sid}" style="width:100%;min-height:52px;margin-bottom:6px;">${esc(dispRole)}</textarea>
       <button class="chip-btn active" onclick="saveTeam('${sid}')">${currentLang==="en"?"Save Role":"役割を保存"}</button>
     </div>`;
   }).join("");
@@ -736,7 +1088,7 @@ async function addNewSeat() {
     body: JSON.stringify({ seat_id, name, provider, provider_label, custom_model, role })
   });
   const d = await r.json();
-  document.getElementById("addSeatMsg").textContent = d.ok ? ("追加済: @" + d.seat_id) : ("エラー: " + d.error);
+  document.getElementById("addSeatMsg").textContent = d.ok ? ("Added: @" + d.seat_id) : ("Error: " + d.error);
   if (d.ok) {
     document.getElementById("newSeatId").value = "";
     document.getElementById("newSeatName").value = "";
@@ -777,10 +1129,10 @@ function updateKeyDocHint() {
 }
 
 async function deleteSeat(seat_id) {
-  if (!confirm("@" + seat_id + " を削除しますか？")) return;
+  if (!confirm(currentLang === "en" ? ("Delete @" + seat_id + "?") : ("@" + seat_id + " を削除しますか？"))) return;
   const r = await fetch("/api/seats/delete", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ seat_id }) });
   const d = await r.json();
-  if (!d.ok) alert("削除できません: " + d.error);
+  if (!d.ok) alert((currentLang === "en" ? "Cannot delete: " : "削除できません: ") + d.error);
   await refreshState();
 }
 
