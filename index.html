@@ -851,7 +851,7 @@ async function copyText(idx, btn) {
   setTimeout(() => { btn.textContent = I18N[currentLang].copy; }, 1400);
 }
 
-async function refreshState() {
+async function refreshState(chatOnly = false) {
   const r = await fetch("/api/state");
   const d = await r.json();
   lastState = d;
@@ -926,6 +926,7 @@ async function refreshState() {
     }
     lastRenderedMsgKey = msgKey;
   }
+  if (chatOnly) return;
 
   const anyMock = Object.values(d.seats).some(s => s.provider === "mock");
   document.getElementById("mockBanner").style.display = anyMock ? "block" : "none";
@@ -1022,6 +1023,8 @@ async function sendChat(customReqId) {
   const btn = document.getElementById("tSendBtn");
   btn.disabled = true;
   btn.textContent = currentLang === "en" ? "Relaying..." : "協業中...";
+  // Live-stream completed seat replies every 1.2s while multi-hop baton relay is running
+  const livePoller = setInterval(() => { refreshState(true).catch(() => {}); }, 1200);
   try {
     const r = await fetch("/api/chat", {
       method: "POST", headers: {"Content-Type":"application/json"},
@@ -1036,6 +1039,7 @@ async function sendChat(customReqId) {
       document.getElementById("fileInput").value = "";
     }
   } finally {
+    clearInterval(livePoller);
     btn.disabled = false;
     btn.textContent = I18N[currentLang].send;
   }
