@@ -1,0 +1,16 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+.local_blocklist.txt
+
+# Runtime databases, local reports & internal drafts
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+bench-run-*/
+step1_gate_report.json
+07_COMMUNITY_ANNOUNCEMENT_DRAFTS.md
+__pycache__/
+*.pyc
+.DS_Store

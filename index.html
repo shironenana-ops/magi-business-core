@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MAGI Business Core v0.1 — Multi-AI Business Window</title>
+<style>
+  :root {
+    --bg: #0b1020; --surface: #12192e; --surface2: #18223d; --chatbg: #080d1a;
+    --border: #26355c; --text: #e8eef9; --muted: #93a4c9; --accent: #56c2ff;
+    --ok: #34d399; --warn: #fbbf24; --danger: #f87171;
+    --userbg: #172a54; --planner: #38bdf8; --reviewer: #fbbf24; --executor: #a78bfa;
+    --shadow: 0 6px 24px rgba(0,0,0,0.28);
+  }
+  [data-theme="light"] {
+    --bg: #f3f6fc; --surface: #ffffff; --surface2: #eef3fb; --chatbg: #f8fafd;
+    --border: #d5dfef; --text: #182238; --muted: #5a6a8a; --accent: #0284c7;
+    --ok: #059669; --warn: #d97706; --danger: #dc2626;
+    --userbg: #e0edff; --planner: #0284c7; --reviewer: #d97706; --executor: #7c3aed;
+    --shadow: 0 4px 16px rgba(15,23,42,0.08);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", "Yu Gothic UI", system-ui, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 18px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .brand-wrap { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, #38bdf8, #818cf8); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; font-size: 0.95rem; }
+  .brand { font-size: 1.05rem; font-weight: 700; }
+  .sub { font-size: 0.75rem; color: var(--muted); }
+  .nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chip-btn { cursor: pointer; padding: 6px 11px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-weight: 600; font-size: 0.8rem; transition: 0.15s; }
+  .chip-btn:hover { border-color: var(--accent); }
+  .chip-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .statusbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 6px 18px; background: var(--chatbg); border-bottom: 1px solid var(--border); font-size: 0.78rem; color: var(--muted); flex-shrink: 0; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+  .pill.ok { background: rgba(52,211,153,.16); color: var(--ok); }
+  .pill.hold { background: rgba(251,191,36,.22); color: var(--warn); }
+  .pill.fail { background: rgba(248,113,113,.2); color: var(--danger); }
+  .pill.baton { background: rgba(86,194,255,.16); color: var(--accent); margin-top: 8px; }
+  .pill.done { background: rgba(52,211,153,.18); color: var(--ok); margin-top: 8px; }
+
+  .workspace { flex: 1; display: grid; grid-template-columns: 1fr 370px; min-height: 0; overflow: hidden; }
+  .workspace.collapsed { grid-template-columns: 1fr 0px; }
+  @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; overflow-y: auto; } .sidebar { border-left: none !important; border-top: 1px solid var(--border); } }
+
+  .main-pane { display: flex; flex-direction: column; min-height: 0; padding: 12px 16px; }
+  .mode-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; padding: 7px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; }
+  .mode-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .mode-pill { cursor: pointer; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 0.79rem; font-weight: 600; }
+  .mode-pill.on { background: rgba(52,211,153,.16); border-color: var(--ok); color: var(--ok); }
+
+  .chat-scroll { flex: 1; overflow-y: auto; background: var(--chatbg); border: 1px solid var(--border); border-radius: 13px; padding: 14px; margin-bottom: 10px; }
+  .welcome { max-width: 640px; margin: 28px auto; text-align: center; padding: 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+  .welcome h3 { margin: 0 0 8px 0; font-size: 1.08rem; }
+  .welcome p { margin: 0 0 14px 0; color: var(--muted); font-size: 0.86rem; }
+  .quick-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+  .msg { padding: 11px 14px; border-radius: 13px; margin-bottom: 10px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); position: relative; }
+  .msg.user { background: var(--userbg); border-color: var(--accent); margin-left: 8%; }
+  .msg.planner { border-left: 4px solid var(--planner); }
+  .msg.reviewer { border-left: 4px solid var(--reviewer); }
+  .msg.executor { border-left: 4px solid var(--executor); }
+  .msg.system { border-left: 4px solid var(--danger); background: rgba(248,113,113,.08); }
+  .msg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.77rem; color: var(--muted); margin-bottom: 6px; }
+  .msg-author { font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .copy-btn { cursor: pointer; background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 6px; padding: 1px 7px; font-size: 0.72rem; }
+  .copy-btn:hover { color: var(--text); border-color: var(--accent); }
+
+  .md { font-size: 0.89rem; line-height: 1.62; word-break: break-word; }
+  .md h3, .md h4 { margin: 8px 0 4px 0; font-size: 0.95rem; color: var(--accent); }
+  .md p { margin: 4px 0; }
+  .md ul, .md ol { margin: 4px 0 4px 18px; padding: 0; }
+  .md li { margin: 2px 0; }
+  .md code { background: var(--surface2); padding: 1px 5px; border-radius: 5px; font-family: ui-monospace, Consolas, monospace; font-size: 0.83em; }
+  .md pre { background: var(--chatbg); border: 1px solid var(--border); padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 0.8rem; }
+  .md table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 0.82rem; }
+  .md th, .md td { border: 1px solid var(--border); padding: 5px 8px; text-align: left; }
+  .md th { background: var(--surface2); font-weight: 700; }
+
+  .composer-card { background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 10px; }
+  .composer-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 7px; }
+  .composer-row { display: flex; gap: 8px; align-items: flex-end; }
+  textarea, input, select { background: var(--chatbg); border: 1px solid var(--border); color: var(--text); border-radius: 9px; padding: 8px 10px; font-family: inherit; font-size: 0.86rem; }
+  textarea { flex: 1; min-height: 48px; max-height: 150px; resize: vertical; }
+  .send-btn { cursor: pointer; padding: 10px 18px; border-radius: 9px; border: none; background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff; font-weight: 700; font-size: 0.88rem; }
+  .send-btn:disabled { opacity: 0.6; cursor: wait; }
+
+  .sidebar { border-left: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .workspace.collapsed .sidebar { display: none; }
+  .side-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .side-tab { cursor: pointer; padding: 10px 6px; border: none; background: transparent; color: var(--muted); font-weight: 700; font-size: 0.8rem; border-bottom: 2px solid transparent; }
+  .side-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--surface2); }
+  .side-body { flex: 1; overflow-y: auto; padding: 12px; }
+  .sec-title { font-size: 0.82rem; font-weight: 700; color: var(--accent); margin: 8px 0 6px 0; }
+  .card-mini { background: var(--chatbg); border: 1px solid var(--border); border-radius: 10px; padding: 9px; margin-bottom: 8px; font-size: 0.82rem; }
+  .card-mini.vault { border-color: rgba(248,113,113,.45); }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 7px; }
+  .banner { background: rgba(251,191,36,.14); border: 1px solid var(--warn); color: var(--text); border-radius: 9px; padding: 7px 10px; font-size: 0.8rem; margin-bottom: 8px; display: none; }
+  .new-jump { display:none; position:sticky; bottom:8px; margin:0 auto; width:fit-content; z-index:5; background:var(--accent); color:#0b1020; border:none; border-radius:999px; padding:5px 13px; font-weight:700; font-size:0.78rem; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,.35); }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand-wrap">
+      <div class="logo">M</div>
+      <div>
+        <div class="brand" id="tBrand">MAGI Business Core v0.1</div>
+        <div class="sub" id="tSub">正規BYOK・ゼロCookie・自律バトン協業・最小開示＆カナリア即HOLD</div>
+      </div>
+    </div>
+    <div class="nav">
+      <button id="btnTheme" class="chip-btn" onclick="toggleTheme()">🌙/☀️</button>
+      <button id="btnLang" class="chip-btn" onclick="toggleLang()">🇯🇵 JP / EN</button>
+      <button id="btnPanel" class="chip-btn" onclick="toggleSidebar()">⚙ 設定パネル</button>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <span><span id="tGuardLbl">安全状態</span>: <span id="guardPill" class="pill ok">READY</span></span>
+    <span>🔒 <span id="tVaultLbl">Vault保護</span>: <strong id="vaultCnt">0</strong></span>
+    <span>🛡️ <span id="tLeakLbl">漏洩遮断</span>: <strong id="leakCnt">0</strong></span>
+    <span>🔁 <span id="tDedupLbl">重複抑止</span>: <strong id="dedupCnt">0</strong></span>
+    <span>👻 <span id="tStaleLbl">旧制約遮断</span>: <strong id="staleCnt">0</strong></span>
+    <button id="btnClearHold" class="chip-btn" style="display:none;border-color:var(--warn);color:var(--warn);" onclick="clearHold()">HOLD解除</button>
+  </div>
+
+  <div id="mainView" class="workspace">
+    <div class="main-pane">
+      <div class="mode-bar">
+        <div class="mode-group">
+          <button id="btnModeCollab" class="mode-pill on" onclick="setMode('collaborate')">🤝 自律バトン協業</button>
+          <button id="btnModeIso" class="mode-pill" onclick="setMode('isolated')">🧱 隔壁（独立比較）</button>
+        </div>
+        <div class="mode-group">
+          <a href="/api/export/md" class="chip-btn" style="text-decoration:none;" id="tExportBtn">⬇ MD保存</a>
+          <button class="chip-btn" id="tClearBtn" onclick="clearChat()">🗑 履歴クリア</button>
+        </div>
+      </div>
+
+      <div id="mockBanner" class="banner"></div>
+      <div class="chat-scroll" id="chatBox"></div>
+      <button id="newJumpBtn" class="new-jump" onclick="jumpToBottom()">↓ 新着メッセージ</button>
+
+      <div class="composer-card">
+        <div class="composer-tools">
+          <label class="chip-btn" style="display:inline-flex;align-items:center;gap:4px;" id="tAttachLbl">
+            <span id="tAttachTxt">📎 ファイル添付</span>
+            <input type="file" id="fileInput" accept=".txt,.md,.csv,.json,.py,.js,.html" style="display:none;" onchange="attachFile(this)" />
+          </label>
+          <button class="chip-btn" id="tSample1" onclick="fillSample(1)">💡 導入手順を協業作成</button>
+          <button class="chip-btn" id="tSample2" onclick="fillSample(2)">📊 計算＋表を作成</button>
+          <button class="chip-btn" id="tDupBtn" onclick="sendDuplicateTest()">🔁 重複テスト</button>
+          <span id="attachBadge" style="font-size:0.75rem;color:var(--ok);"></span>
+        </div>
+        <div class="composer-row">
+          <textarea id="msgInput" placeholder="ゴールを入力して Ctrl+Enter で送信（誰に回すかはAI同士が自律判断します）..." onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();sendChat();}"></textarea>
+          <button class="send-btn" id="tSendBtn" onclick="sendChat()">送信</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="side-tabs">
+        <button id="stConn" class="side-tab active" onclick="switchSide('conn')">🔌 接続</button>
+        <button id="stSafe" class="side-tab" onclick="switchSide('safe')">🛡️ 安全</button>
+        <button id="stTeam" class="side-tab" onclick="switchSide('team')">👥 チーム</button>
+      </div>
+
+      <div class="side-body">
+        <!-- Side Tab 1: Connections -->
+        <div id="sideConn">
+          <div class="sec-title" id="tSeatRoute">各席の接続先AI</div>
+          <div id="seatsBox"></div>
+
+          <div class="sec-title" id="tKeySetup">APIキー / URL登録（ローカル .env のみ保存・ゼロCookie）</div>
+          <div class="row">
+            <select id="cfgProv" style="width:100%;" onchange="updateKeyDocHint()"></select>
+          </div>
+          <div class="row">
+            <input id="cfgVal" type="password" placeholder="APIキーまたはエンドポイントURLを入力" style="flex:1;min-width:0;" />
+            <button class="chip-btn active" id="tSaveBtn" onclick="saveKey()">保存</button>
+          </div>
+          <div id="keyDocsBox" style="font-size:0.75rem;color:var(--muted);margin-bottom:10px;line-height:1.6;"></div>
+
+          <div class="sec-title" id="tDiagTitle">1クリック疎通診断（全16社対応）</div>
+          <div class="row">
+            <select id="diagProv" style="flex:1;min-width:0;"></select>
+            <button class="chip-btn active" id="tDiagBtn" onclick="testProv(document.getElementById('diagProv').value)">🔌 診断する</button>
+          </div>
+          <div id="diagBox" class="card-mini" style="color:var(--muted);">診断未実行（キー値は画面に返却されません）</div>
+        </div>
+
+        <!-- Side Tab 2: Safety & Constraints -->
+        <div id="sideSafe" style="display:none;">
+          <div class="sec-title" id="tConsTitle">最小開示制約（単調リビジョン管理）</div>
+          <div id="consBox"></div>
+          <div class="row">
+            <input id="cRule" placeholder="新ルール（例: 最短ルート優先）" style="flex:1;" />
+            <input id="cRev" type="number" value="2" style="width:64px;" />
+            <button class="chip-btn active" id="tConsBtn" onclick="updateConstraint()">更新</button>
+          </div>
+          <div id="consMsg" style="font-size:0.74rem;color:var(--muted);margin-bottom:12px;">※現行 rev 以下は旧制約復活として自動遮断</div>
+
+          <div class="sec-title" id="tVaultTitle">Vault機密シールド（外部非開示＆送信前即HOLD）</div>
+          <div id="vaultBox"></div>
+          <div class="row" style="flex-wrap:nowrap;">
+            <input id="vLabel" placeholder="ラベル" style="width:76px;min-width:0;" />
+            <input id="vSecret" type="password" placeholder="保護したい機密文字列" style="flex:1;min-width:0;" />
+            <button class="chip-btn active" id="tVaultBtn" onclick="addVault()" style="white-space:nowrap;">登録</button>
+          </div>
+          <div id="tVaultHelp" style="font-size:0.74rem;color:var(--muted);">ここに登録した文字列をうっかりチャットや添付ファイルへ混ぜると、外部送信0バイトで即 HOLD 停止します。</div>
+        </div>
+
+        <!-- Side Tab 3: Team Customization -->
+        <div id="sideTeam" style="display:none;">
+          <div class="sec-title" id="tTeamTitle">業務チームメンバー（可変・追加/削除/ON-OFF可）</div>
+          <div class="card-mini" style="border-color:var(--accent);">
+            <div id="tAddSeatHdr" style="font-weight:700;margin-bottom:5px;font-size:0.8rem;">➕ 新しいAI席を追加（最大12席・全16社対応）</div>
+            <div class="row">
+              <input id="newSeatId" placeholder="席ID (例: grok)" style="width:108px;min-width:0;" />
+              <input id="newSeatName" placeholder="表示名 (例: Grok 調査担当)" style="flex:1;min-width:0;" />
+            </div>
+            <div class="row">
+              <select id="newSeatProv" style="flex:1;min-width:0;"></select>
+            </div>
+            <div class="row">
+              <input id="newSeatLabel" placeholder="AI表示名 (任意・例: Grok 3)" style="flex:1;min-width:0;" />
+              <input id="newSeatModel" placeholder="モデルID (任意)" style="width:120px;min-width:0;" />
+            </div>
+            <textarea id="newSeatRole" placeholder="役割・担当範囲（例: 最新トレンド調査と反証を担当）" style="width:100%;min-height:44px;margin-bottom:6px;"></textarea>
+            <button class="chip-btn active" id="tAddSeatBtn" onclick="addNewSeat()">➕ 席を追加</button>
+            <span id="addSeatMsg" style="font-size:0.74rem;color:var(--muted);margin-left:6px;"></span>
+          </div>
+          <div id="teamEditor"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+<script>
+let lastReqId = null;
+let currentMode = "collaborate";
+let currentLang = localStorage.getItem("magi_lang") || "ja";
+let currentTheme = localStorage.getItem("magi_theme") || "dark";
+let attachedText = "";
+let attachedName = "";
+let lastState = null;
+let lastRenderedMsgKey = "";
+
+document.documentElement.setAttribute("data-theme", currentTheme);
+
+const I18N = {
+  ja: {
+    brand: "MAGI Business Core v0.1",
+    sub: "正規BYOK・ゼロCookie・自律バトン協業・最小開示＆カナリア即HOLD",
+    tabMain: "🖥️ 統合AI窓", tabChaos: "🧪 障害検証", panel: "⚙ 設定パネル",
+    guard: "安全状態", vault: "Vault保護", leak: "漏洩遮断", dedup: "重複抑止", stale: "旧制約遮断",
+    modeCollab: "🤝 自律バトン協業", modeIso: "🧱 隔壁（独立比較）",
+    exp: "⬇ MD保存", clear: "🗑 履歴クリア", attach: "📎 ファイル添付",
+    s1: "💡 導入手順を協業作成", s2: "📊 計算＋表を作成", dup: "🔁 重複テスト", send: "送信",
+    ph: "ゴールを入力して Ctrl+Enter で送信（誰に回すかはAI同士が自律判断します）...",
+    sample1: "新製品の安全で失敗しない導入手順を作って",
+    sample2: "1から99までの数値を順に掛け算して、見やすい表にまとめて",
+    mockBanner: "🧪 <strong>Offline Mock 席があります。</strong>右の「🔌 接続」タブで Gemini / OpenAI / Claude / Ollama を登録すると自動で本物AIに切り替わります。",
+    welcomeH: "ようこそ！MAGI 業務向け統合AI窓へ",
+    welcomeP: "ゴールを1行投げるだけで、Planner・Reviewer・Executor が自律バトンで協業します（個人情報はVault保護＆送信前カナリア遮断つき）。",
+    copy: "📋 コピー", copied: "✓ コピー済",
+    stConn: "🔌 接続", stSafe: "🛡️ 安全", stTeam: "👥 チーム",
+    seatRoute: "各席の接続先AI",
+    keySetup: "APIキー / URL登録（ローカル .env のみ保存・ゼロCookie）",
+    saveBtn: "保存",
+    diagTitle: "1クリック疎通診断（全16社対応）",
+    diagBtn: "🔌 診断する",
+    diagInit: "診断未実行（キー値は画面に返却されません）",
+    consTitle: "最小開示制約（単調リビジョン管理）",
+    consPh: "新ルール（例: 最短ルート優先）",
+    consBtn: "更新",
+    consHint: "※現行 rev 以下は旧制約復活として自動遮断",
+    vaultTitle: "Vault機密シールド（外部非開示＆送信前即HOLD）",
+    vLabelPh: "ラベル", vSecPh: "保護したい機密文字列", vBtn: "登録",
+    vaultHelp: "ここに登録した文字列をうっかりチャットや添付ファイルへ混ぜると、外部送信0バイトで即 HOLD 停止します。",
+    teamTitle: "業務チームメンバー（可変・追加/削除/ON-OFF可）",
+    addSeatHdr: "➕ 新しいAI席を追加（最大12席・全16社対応）",
+    nsIdPh: "席ID (例: grok)", nsNamePh: "表示名 (例: Grok 調査担当)",
+    nsLblPh: "AI表示名 (任意・例: Grok 3)", nsModPh: "モデルID (任意)",
+    nsRolePh: "役割・担当範囲（例: 最新トレンド調査と反証を担当）",
+    addSeatBtn: "➕ 席を追加", delBtn: "🗑 削除", namePh: "表示名",
+  },
+  en: {
+    brand: "MAGI Business Core v0.1",
+    sub: "Official BYOK · Zero Cookie · Autonomous Baton Relay · Min-Disclosure & Canary HOLD",
+    tabMain: "🖥️ AI Window", tabChaos: "🧪 Chaos Console", panel: "⚙ Settings",
+    guard: "Guard", vault: "Vault", leak: "Leaks Blocked", dedup: "Dedup", stale: "Stale Blocked",
+    modeCollab: "🤝 Autonomous Baton Relay", modeIso: "🧱 Isolated Blind",
+    exp: "⬇ Export MD", clear: "🗑 Clear", attach: "📎 Attach File",
+    s1: "💡 Rollout Plan Relay", s2: "📊 Factorial Table", dup: "🔁 Dedup Test", send: "Send",
+    ph: "Enter your goal & press Ctrl+Enter (agents pass the baton automatically)...",
+    sample1: "Create a safe, failure-proof rollout plan for a new product.",
+    sample2: "Multiply integers from 1 to 99 sequentially and present a clear summary table.",
+    mockBanner: "🧪 <strong>Offline Mock seat(s) active.</strong> Open the '🔌 Connections' tab on the right to register Gemini / OpenAI / Claude / Ollama or any of 16 providers.",
+    welcomeH: "Welcome to MAGI Business Integrated AI Window",
+    welcomeP: "State one goal and let Planner, Reviewer, and Executor collaborate via bounded autonomous baton relay (with Vault PII Shield & Fail-Closed HOLD).",
+    copy: "📋 Copy", copied: "✓ Copied",
+    stConn: "🔌 Connections", stSafe: "🛡️ Safety", stTeam: "👥 Team",
+    seatRoute: "AI Seat Routing",
+    keySetup: "API Key / URL Setup (Local .env Only · Zero Cookie)",
+    saveBtn: "Save",
+    diagTitle: "1-Click Connection Diagnostics (16 Providers)",
+    diagBtn: "🔌 Test",
+    diagInit: "Not tested yet (API keys are never returned to UI)",
+    consTitle: "Minimum-Disclosure Constraints (Monotonic Rev)",
+    consPh: "New rule (e.g. Prefer shortest route)",
+    consBtn: "Update",
+    consHint: "* Revisions <= current are automatically blocked as stale",
+    vaultTitle: "Vault Secret Shield (Hidden & Pre-Flight HOLD)",
+    vLabelPh: "Label", vSecPh: "Secret string to protect", vBtn: "Protect",
+    vaultHelp: "If any registered secret accidentally enters chat or attached files, outbound dispatch halts with HOLD (0 bytes sent).",
+    teamTitle: "Team Members (Variable 1–12 Seats · Add / Delete / Toggle)",
+    addSeatHdr: "➕ Add New AI Seat (Max 12 · 16 Providers)",
+    nsIdPh: "Seat ID (e.g. grok)", nsNamePh: "Display Name (e.g. Grok Research)",
+    nsLblPh: "AI Badge Label (optional)", nsModPh: "Model ID (optional)",
+    nsRolePh: "Role & scope (e.g. Research trends and audit blind spots)",
+    addSeatBtn: "➕ Add Seat", delBtn: "🗑 Delete", namePh: "Display Name",
+  }
+};
+
+function esc(s) { return String(s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+// Safe zero-dependency Markdown renderer (tables, headings, bold, code, checklists, baton pills)
+function renderMd(raw) {
+  let text = String(raw || "");
+  let batonHtml = "";
+  const bm = text.match(/\n?\s*NEXT\s*:\s*(?:@?([a-z0-9_\-]+)|DONE)\s*$/i);
+  if (bm) {
+    text = text.slice(0, bm.index).trimEnd();
+    const tgt = (bm[1] || "").toLowerCase();
+    if (!tgt || tgt === "done") batonHtml = `<div class="pill done">✅ ${currentLang==="en"?"Consensus Reached · DONE":"合意完了 · DONE"}</div>`;
+    else batonHtml = `<div class="pill baton">🏃 ${currentLang==="en"?"Baton → @":"バトン → @"}${esc(tgt)}</div>`;
+  }
+
+  const lines = esc(text).split(/\r?\n/);
+  let html = "", inTable = false, inUl = false, inCode = false;
+  const closeLists = () => { if (inUl) { html += "</ul>"; inUl = false; } };
+  const closeTable = () => { if (inTable) { html += "</tbody></table>"; inTable = false; } };
+  const inline = (s) => s
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (l.startsWith("```")) {
+      closeLists(); closeTable();
+      if (!inCode) { html += "<pre><code>"; inCode = true; }
+      else { html += "</code></pre>"; inCode = false; }
+      continue;
+    }
+    if (inCode) { html += l + "\n"; continue; }
+
+    // Markdown table
+    if (/^\|.+\|$/.test(l.trim())) {
+      closeLists();
+      const cells = l.trim().slice(1, -1).split("|").map(c => c.trim());
+      if (!inTable) {
+        html += "<table><thead><tr>" + cells.map(c => `<th>${inline(c)}</th>`).join("") + "</tr></thead><tbody>";
+        inTable = true;
+        if (i + 1 < lines.length && /^\|[\s\-:|]+\|$/.test(lines[i + 1].trim())) i++;
+      } else {
+        if (!/^\|[\s\-:|]+\|$/.test(l.trim())) {
+          html += "<tr>" + cells.map(c => `<td>${inline(c)}</td>`).join("") + "</tr>";
+        }
+      }
+      continue;
+    } else {
+      closeTable();
+    }
+
+    if (/^#{2,4}\s+/.test(l)) {
+      closeLists();
+      html += `<h4>${inline(l.replace(/^#{2,4}\s+/, ""))}</h4>`;
+    } else if (/^\s*[-*]\s+\[( |x|X)\]\s+/.test(l)) {
+      if (!inUl) { html += "<ul>"; inUl = true; }
+      const checked = /\[(x|X)\]/.test(l);
+      html += `<li style="list-style:none;">${checked?"☑️":"⬜"} ${inline(l.replace(/^\s*[-*]\s+\[( |x|X)\]\s+/, ""))}</li>`;
+    } else if (/^\s*[-*]\s+/.test(l)) {
+      if (!inUl) { html += "<ul>"; inUl = true; }
+      html += `<li>${inline(l.replace(/^\s*[-*]\s+/, ""))}</li>`;
+    } else if (l.trim() === "---") {
+      closeLists();
+      html += '<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">';
+    } else if (l.trim() === "") {
+      closeLists();
+    } else {
+      closeLists();
+      html += `<p>${inline(l)}</p>`;
+    }
+  }
+  closeLists(); closeTable();
+  if (inCode) html += "</code></pre>";
+  return `<div class="md">${html}${batonHtml}</div>`;
+}
+
+function applyLangUI() {
+  const t = I18N[currentLang];
+  document.getElementById("tBrand").textContent = t.brand;
+  document.getElementById("tSub").textContent = t.sub;
+  document.getElementById("btnPanel").textContent = t.panel;
+  document.getElementById("tGuardLbl").textContent = t.guard;
+  document.getElementById("tVaultLbl").textContent = t.vault;
+  document.getElementById("tLeakLbl").textContent = t.leak;
+  document.getElementById("tDedupLbl").textContent = t.dedup;
+  document.getElementById("tStaleLbl").textContent = t.stale;
+  document.getElementById("btnModeCollab").textContent = t.modeCollab;
+  document.getElementById("btnModeIso").textContent = t.modeIso;
+  document.getElementById("tExportBtn").textContent = t.exp;
+  document.getElementById("tClearBtn").textContent = t.clear;
+  document.getElementById("tAttachTxt").textContent = t.attach;
+  document.getElementById("tSample1").textContent = t.s1;
+  document.getElementById("tSample2").textContent = t.s2;
+  document.getElementById("tDupBtn").textContent = t.dup;
+  document.getElementById("tSendBtn").textContent = t.send;
+  document.getElementById("msgInput").placeholder = t.ph;
+  document.getElementById("mockBanner").innerHTML = t.mockBanner;
+  document.getElementById("btnLang").textContent = currentLang === "ja" ? "🇯🇵 JP → EN" : "🇺🇸 EN → JP";
+  document.getElementById("newJumpBtn").textContent = currentLang === "en" ? "↓ New messages" : "↓ 新着メッセージ";
+  document.getElementById("stConn").textContent = t.stConn;
+  document.getElementById("stSafe").textContent = t.stSafe;
+  document.getElementById("stTeam").textContent = t.stTeam;
+  document.getElementById("tSeatRoute").textContent = t.seatRoute;
+  document.getElementById("tKeySetup").textContent = t.keySetup;
+  document.getElementById("tSaveBtn").textContent = t.saveBtn;
+  document.getElementById("tDiagTitle").textContent = t.diagTitle;
+  document.getElementById("tDiagBtn").textContent = t.diagBtn;
+  const db = document.getElementById("diagBox");
+  if (db && (db.textContent.includes("診断未実行") || db.textContent.includes("Not tested yet"))) db.textContent = t.diagInit;
+  document.getElementById("tConsTitle").textContent = t.consTitle;
+  document.getElementById("cRule").placeholder = t.consPh;
+  document.getElementById("tConsBtn").textContent = t.consBtn;
+  const cm = document.getElementById("consMsg");
+  if (cm && (cm.textContent.includes("現行 rev") || cm.textContent.includes("Revisions <="))) cm.textContent = t.consHint;
+  document.getElementById("tVaultTitle").textContent = t.vaultTitle;
+  document.getElementById("vLabel").placeholder = t.vLabelPh;
+  document.getElementById("vSecret").placeholder = t.vSecPh;
+  document.getElementById("tVaultBtn").textContent = t.vBtn;
+  document.getElementById("tVaultHelp").textContent = t.vaultHelp;
+  document.getElementById("tTeamTitle").textContent = t.teamTitle;
+  document.getElementById("tAddSeatHdr").textContent = t.addSeatHdr;
+  document.getElementById("newSeatId").placeholder = t.nsIdPh;
+  document.getElementById("newSeatName").placeholder = t.nsNamePh;
+  document.getElementById("newSeatLabel").placeholder = t.nsLblPh;
+  document.getElementById("newSeatModel").placeholder = t.nsModPh;
+  document.getElementById("newSeatRole").placeholder = t.nsRolePh;
+  document.getElementById("tAddSeatBtn").textContent = t.addSeatBtn;
+}
+
+function toggleTheme() {
+  currentTheme = currentTheme === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", currentTheme);
+  localStorage.setItem("magi_theme", currentTheme);
+}
+
+function toggleLang() {
+  currentLang = currentLang === "ja" ? "en" : "ja";
+  localStorage.setItem("magi_lang", currentLang);
+  applyLangUI();
+  refreshState();
+}
+
+function toggleSidebar() {
+  document.getElementById("mainView").classList.toggle("collapsed");
+}
+
+function jumpToBottom() {
+  const cb = document.getElementById("chatBox");
+  cb.scrollTop = cb.scrollHeight;
+  document.getElementById("newJumpBtn").style.display = "none";
+}
+
+function switchSide(tab) {
+  ["conn","safe","team"].forEach(k => {
+    document.getElementById("st" + k[0].toUpperCase() + k.slice(1)).classList.toggle("active", k === tab);
+    document.getElementById("side" + k[0].toUpperCase() + k.slice(1)).style.display = k === tab ? "block" : "none";
+  });
+}
+
+function setMode(m) {
+  currentMode = m;
+  document.getElementById("btnModeCollab").classList.toggle("on", m === "collaborate");
+  document.getElementById("btnModeIso").classList.toggle("on", m === "isolated");
+}
+
+function fillSample(n) {
+  document.getElementById("msgInput").value = n === 1 ? I18N[currentLang].sample1 : I18N[currentLang].sample2;
+  document.getElementById("msgInput").focus();
+}
+
+function attachFile(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    attachedText = String(reader.result || "").slice(0, 6000);
+    attachedName = f.name;
+    document.getElementById("attachBadge").textContent = `📎 ${f.name} (${attachedText.length} chars)`;
+  };
+  reader.readAsText(f);
+}
+
+function seatIcon(sid) {
+  return ({ user: "👤", planner: "🧭", reviewer: "🛡️", executor: "🛠️", system: "🚨" }[sid] || "🤖");
+}
+
+async function copyText(idx, btn) {
+  if (!lastState || !lastState.messages[idx]) return;
+  await navigator.clipboard.writeText(lastState.messages[idx].body);
+  btn.textContent = I18N[currentLang].copied;
+  setTimeout(() => { btn.textContent = I18N[currentLang].copy; }, 1400);
+}
+
+async function refreshState() {
+  const r = await fetch("/api/state");
+  const d = await r.json();
+  lastState = d;
+  const g = d.guard;
+  const gp = document.getElementById("guardPill");
+  gp.className = "pill " + (g.hold_flag ? "hold" : "ok");
+  gp.textContent = g.hold_flag ? ("HOLD: " + g.hold_reason) : "READY";
+  document.getElementById("btnClearHold").style.display = g.hold_flag ? "inline-block" : "none";
+  document.getElementById("vaultCnt").textContent = d.vault_protected.length;
+  document.getElementById("leakCnt").textContent = g.blocked_leaks;
+  document.getElementById("dedupCnt").textContent = g.dedup_skips;
+  document.getElementById("staleCnt").textContent = g.stale_blocks;
+
+  const cb = document.getElementById("chatBox");
+  const t = I18N[currentLang];
+  const msgKey = currentLang + "|" + d.messages.length + "|" + (d.messages.length ? d.messages[d.messages.length - 1].seq : 0);
+  const prevMsgCount = lastRenderedMsgKey ? parseInt(lastRenderedMsgKey.split("|")[1] || "0", 10) : -1;
+  const isNearBottom = (cb.scrollHeight - cb.scrollTop - cb.clientHeight) < 64;
+  const prevScrollTop = cb.scrollTop;
+
+  if (msgKey !== lastRenderedMsgKey) {
+    if (!d.messages.length) {
+      cb.innerHTML = `<div class="welcome">
+        <h3>${t.welcomeH}</h3>
+        <p>${t.welcomeP}</p>
+        <div class="quick-grid">
+          <button class="chip-btn active" onclick="fillSample(1);sendChat();">${t.s1}</button>
+          <button class="chip-btn" onclick="fillSample(2);sendChat();">${t.s2}</button>
+        </div>
+      </div>`;
+      document.getElementById("newJumpBtn").style.display = "none";
+    } else {
+      cb.innerHTML = d.messages.map((m, i) => `
+        <div class="msg ${esc(m.seat_id)}">
+          <div class="msg-head">
+            <span class="msg-author">${seatIcon(m.seat_id)} ${esc(m.sender_name)}</span>
+            <span>
+              ${esc(m.provider)} · ${esc(m.created_at.slice(11,19))}
+              <button class="copy-btn" onclick="copyText(${i}, this)">${t.copy}</button>
+            </span>
+          </div>
+          ${renderMd(m.body)}
+        </div>
+      `).join("");
+      if (prevMsgCount <= 0 || isNearBottom) {
+        cb.scrollTop = cb.scrollHeight;
+        document.getElementById("newJumpBtn").style.display = "none";
+      } else if (d.messages.length > prevMsgCount) {
+        cb.scrollTop = prevScrollTop;
+        document.getElementById("newJumpBtn").style.display = "block";
+      } else {
+        cb.scrollTop = prevScrollTop;
+      }
+    }
+    lastRenderedMsgKey = msgKey;
+  }
+
+  const anyMock = Object.values(d.seats).some(s => s.provider === "mock");
+  document.getElementById("mockBanner").style.display = anyMock ? "block" : "none";
+
+  const catalog = d.provider_catalog || [];
+  const pLbl = (p) => (currentLang === "en" && p.label_en) ? p.label_en : p.label;
+  const provOptionsHtml = (selectedId) => catalog.map(p => {
+    const ok = d.providers[p.id] && d.providers[p.id].configured;
+    return `<option value="${esc(p.id)}" ${selectedId===p.id?"selected":""}>${esc(pLbl(p))}${ok?" ✓":""}</option>`;
+  }).join("");
+
+  // Populate dynamic provider dropdowns while preserving current user selection
+  const newSeatProvEl = document.getElementById("newSeatProv");
+  if (newSeatProvEl) {
+    const prev = newSeatProvEl.value || "gemini";
+    newSeatProvEl.innerHTML = provOptionsHtml(prev);
+  }
+  const diagProvEl = document.getElementById("diagProv");
+  if (diagProvEl) {
+    const prev = diagProvEl.value || "gemini";
+    diagProvEl.innerHTML = provOptionsHtml(prev);
+  }
+  const cfgProvEl = document.getElementById("cfgProv");
+  if (cfgProvEl) {
+    const prev = cfgProvEl.value || "GEMINI_API_KEY";
+    cfgProvEl.innerHTML = catalog.filter(p => p.id !== "mock").map(p => {
+      const envKey = p.requires_key ? p.key_env : p.url_env;
+      const ok = d.providers[p.id] && d.providers[p.id].configured;
+      const kind = p.requires_key ? "API Key" : "Base URL";
+      return `<option value="${esc(envKey)}" ${prev===envKey?"selected":""}>${esc(pLbl(p))} — ${kind}${ok?" ✓":""}</option>`;
+    }).join("");
+    updateKeyDocHint();
+  }
+
+  const orderedIds = d.seat_order || Object.keys(d.seats);
+  document.getElementById("seatsBox").innerHTML = orderedIds.map(sid => {
+    const s = d.seats[sid];
+    return `
+    <div class="card-mini" style="${s.enabled?'':'opacity:0.55;'}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">
+        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+          <input type="checkbox" ${s.enabled?"checked":""} onchange="toggleSeatEnabled('${sid}', this.checked)" title="ON/OFF" />
+          <strong>${seatIcon(sid)} ${esc(currentLang==="en"?s.name_en:s.name)}</strong>
+          <span style="color:var(--muted);font-size:0.72rem;">@${esc(sid)}</span>
+        </span>
+        <select id="sp_${sid}" style="max-width:165px;" onchange="setSeat('${sid}', this.value)">
+          ${provOptionsHtml(s.provider)}
+        </select>
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <input id="spl_${sid}" value="${esc(s.provider_label||"")}" placeholder="${currentLang==="en"?"Custom AI Label":"接続先AI名称（任意）"}" style="flex:1;min-width:0;padding:5px 7px;font-size:0.77rem;" />
+        <input id="spm_${sid}" value="${esc(s.custom_model||"")}" placeholder="${esc((d.providers[s.provider]&&d.providers[s.provider].model)||"Model ID")}" style="width:118px;min-width:0;padding:5px 7px;font-size:0.77rem;" />
+        <button class="chip-btn" style="padding:4px 8px;font-size:0.74rem;" onclick="saveSeatAi('${sid}')">${currentLang==="en"?"Set":"反映"}</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("consBox").innerHTML = d.constraints.map(c => {
+    const isEn = currentLang === "en";
+    const ruleDisp = (isEn && c.rule === "階段のないルートを優先する") ? "Prefer stair-free route" : c.rule;
+    const scopeDisp = (isEn && c.scope === "同行者ありの移動フェーズ") ? "Mobility phase with companion" : c.scope;
+    return `<div class="card-mini"><strong>${esc(c.constraint_id)}</strong> <span class="pill ok">rev=${c.revision}</span><br>${esc(ruleDisp)}<br><span style="color:var(--muted);font-size:0.74rem;">scope: ${esc(scopeDisp)}</span></div>`;
+  }).join("");
+
+  document.getElementById("vaultBox").innerHTML = d.vault_protected.length ? d.vault_protected.map(v => `
+    <div class="card-mini vault">🔒 <strong>${esc(v.label)}</strong> <span style="color:var(--muted);">(${esc(v.value_hash10)})</span></div>
+  `).join("") : `<div class="card-mini" style="color:var(--muted);">${currentLang==="en"?"No protected secrets yet.":"未登録"}</div>`;
+
+  document.getElementById("teamEditor").innerHTML = orderedIds.map(sid => {
+    const s = d.seats[sid];
+    const dispName = currentLang === "en" ? s.name_en : s.name;
+    const dispRole = currentLang === "en" ? s.role_en : s.role;
+    return `
+    <div class="card-mini">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+        <strong>${seatIcon(sid)} @${esc(sid)}</strong>
+        <button class="chip-btn" style="padding:2px 7px;font-size:0.72rem;border-color:var(--danger);color:var(--danger);" onclick="deleteSeat('${sid}')">${t.delBtn}</button>
+      </div>
+      <input id="tn_${sid}" value="${esc(dispName)}" placeholder="${t.namePh}" style="width:100%;margin-bottom:5px;" />
+      <textarea id="tr_${sid}" style="width:100%;min-height:54px;margin-bottom:5px;">${esc(dispRole)}</textarea>
+      <button class="chip-btn active" onclick="saveTeam('${sid}')">${currentLang==="en"?"Save Role":"役割を保存"}</button>
+    </div>`;
+  }).join("");
+}
+
+async function sendChat(customReqId) {
+  const inp = document.getElementById("msgInput");
+  let text = inp.value.trim();
+  if (attachedText) {
+    text = (text ? text + "\n\n" : "") + `[Attached: ${attachedName}]\n${attachedText}`;
+  }
+  if (!text) return;
+  const reqId = customReqId || ("req-" + Date.now() + "-" + Math.random().toString(16).slice(2,6));
+  lastReqId = reqId;
+  const btn = document.getElementById("tSendBtn");
+  btn.disabled = true;
+  btn.textContent = currentLang === "en" ? "Relaying..." : "協業中...";
+  try {
+    const r = await fetch("/api/chat", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ text, request_id: reqId, mode: currentMode, lang: currentLang })
+    });
+    const d = await r.json();
+    if (d.duplicate) alert(currentLang === "en" ? "Duplicate request blocked by ledger (0 extra calls)." : "重複リクエストを永続台帳で抑止しました（余分な実行 0回）！");
+    else if (!customReqId) {
+      inp.value = "";
+      attachedText = ""; attachedName = "";
+      document.getElementById("attachBadge").textContent = "";
+      document.getElementById("fileInput").value = "";
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = I18N[currentLang].send;
+  }
+  await refreshState();
+}
+
+async function sendDuplicateTest() {
+  if (!lastReqId) { alert(currentLang==="en"?"Send 1 message first.":"まず1件送信してからお試しください。"); return; }
+  await fetch("/api/chat", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ text: "dup", request_id: lastReqId, mode: currentMode, lang: currentLang }) });
+  await refreshState();
+}
+
+async function setSeat(seat_id, provider) {
+  await fetch("/api/seats", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ seat_id, provider }) });
+  await refreshState();
+}
+
+async function saveSeatAi(seat_id) {
+  const provider = document.getElementById("sp_" + seat_id).value;
+  const provider_label = document.getElementById("spl_" + seat_id).value;
+  const custom_model = document.getElementById("spm_" + seat_id).value;
+  await fetch("/api/seats", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({ seat_id, provider, provider_label, custom_model })
+  });
+  await refreshState();
+}
+
+async function saveTeam(seat_id) {
+  const custom_name = document.getElementById("tn_" + seat_id).value;
+  const custom_role = document.getElementById("tr_" + seat_id).value;
+  await fetch("/api/seats", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ seat_id, custom_name, custom_role }) });
+  await refreshState();
+}
+
+async function toggleSeatEnabled(seat_id, enabled) {
+  await fetch("/api/seats", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ seat_id, enabled }) });
+  await refreshState();
+}
+
+async function addNewSeat() {
+  const seat_id = document.getElementById("newSeatId").value.trim();
+  const name = document.getElementById("newSeatName").value.trim();
+  const provider = document.getElementById("newSeatProv").value;
+  const provider_label = document.getElementById("newSeatLabel").value.trim();
+  const custom_model = (document.getElementById("newSeatModel") && document.getElementById("newSeatModel").value.trim()) || "";
+  const role = document.getElementById("newSeatRole").value.trim();
+  const r = await fetch("/api/seats/add", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({ seat_id, name, provider, provider_label, custom_model, role })
+  });
+  const d = await r.json();
+  document.getElementById("addSeatMsg").textContent = d.ok ? ("追加済: @" + d.seat_id) : ("エラー: " + d.error);
+  if (d.ok) {
+    document.getElementById("newSeatId").value = "";
+    document.getElementById("newSeatName").value = "";
+    document.getElementById("newSeatLabel").value = "";
+    if (document.getElementById("newSeatModel")) document.getElementById("newSeatModel").value = "";
+    document.getElementById("newSeatRole").value = "";
+  }
+  await refreshState();
+}
+
+function updateKeyDocHint() {
+  const box = document.getElementById("keyDocsBox");
+  const sel = document.getElementById("cfgProv");
+  if (!box || !sel || !lastState || !lastState.provider_catalog) return;
+  const envKey = sel.value;
+  const spec = lastState.provider_catalog.find(p => p.key_env === envKey || p.url_env === envKey);
+  if (!spec) { box.innerHTML = ""; return; }
+  const isEn = currentLang === "en";
+  const lbl = (isEn && spec.label_en) ? spec.label_en : spec.label;
+  const valInp = document.getElementById("cfgVal");
+  if (valInp) {
+    valInp.type = spec.requires_key ? "password" : "text";
+    valInp.placeholder = spec.requires_key
+      ? (isEn ? `Paste ${lbl} API Key` : `${lbl} APIキーを入力`)
+      : (isEn ? `e.g. ${spec.default_url || "http://127.0.0.1:8000/v1"}` : `例: ${spec.default_url || "http://127.0.0.1:8000/v1"}`);
+  }
+  const link = spec.docs_url
+    ? (isEn
+        ? `🔑 Official Keys / Setup: <a href="${esc(spec.docs_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">${esc(lbl)} ↗</a>`
+        : `🔑 公式発行/導入ページ: <a href="${esc(spec.docs_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">${esc(lbl)} ↗</a>`)
+    : (isEn
+        ? `🔧 Register any OpenAI-compatible Base URL (e.g. vLLM / LiteLLM / internal API).`
+        : `🔧 任意の OpenAI互換 Base URL（例: vLLM / LiteLLM / 社内API）を登録できます。`);
+  const defLine = isEn
+    ? `Default model: <code>${esc(spec.default_model)}</code> (override per seat)`
+    : `既定モデル: <code>${esc(spec.default_model)}</code>（各席から個別上書き可）`;
+  box.innerHTML = `${link}<br><span style="font-size:0.71rem;">${defLine}</span>`;
+}
+
+async function deleteSeat(seat_id) {
+  if (!confirm("@" + seat_id + " を削除しますか？")) return;
+  const r = await fetch("/api/seats/delete", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ seat_id }) });
+  const d = await r.json();
+  if (!d.ok) alert("削除できません: " + d.error);
+  await refreshState();
+}
+
+async function saveKey() {
+  const k = document.getElementById("cfgProv").value;
+  const v = document.getElementById("cfgVal").value.trim();
+  if (!v) return;
+  const r = await fetch("/api/providers/config", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ env: { [k]: v }, auto_assign_mock_seats: true }) });
+  const d = await r.json();
+  document.getElementById("cfgVal").value = "";
+  document.getElementById("diagBox").textContent = d.ok ? (`Saved to local .env -> switched mock seats to ${d.auto_assigned_provider || "live AI"}.`) : ("Error: " + d.error);
+  await refreshState();
+}
+
+async function clearChat() {
+  await fetch("/api/chat/clear", { method:"POST", headers:{"Content-Type":"application/json"}, body: "{}" });
+  await refreshState();
+}
+
+async function testProv(provider) {
+  document.getElementById("diagBox").textContent = `Testing (${provider})...`;
+  const r = await fetch("/api/providers/test", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ provider, lang: currentLang }) });
+  const d = await r.json();
+  document.getElementById("diagBox").innerHTML = `<span class="pill ${d.ok?'ok':(d.hold?'hold':'fail')}">${esc(d.verification_status || d.reason_code)}</span> ${esc(d.guidance)}`;
+}
+
+async function updateConstraint() {
+  const rule = document.getElementById("cRule").value.trim();
+  const rev = parseInt(document.getElementById("cRev").value || "2", 10);
+  if (!rule) return;
+  const r = await fetch("/api/constraints", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ constraint_id: "C-01", rule, scope: "updated", revocation_trigger: "on_update", revision: rev }) });
+  const d = await r.json();
+  document.getElementById("consMsg").textContent = `Result: ${d.reason_code}` + (d.current_revision ? ` (current rev=${d.current_revision})` : "");
+  await refreshState();
+}
+
+async function addVault() {
+  const label = document.getElementById("vLabel").value.trim() || "Protected";
+  const secret_value = document.getElementById("vSecret").value.trim();
+  if (!secret_value) return;
+  await fetch("/api/vault/protect", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ label, secret_value }) });
+  document.getElementById("vSecret").value = "";
+  await refreshState();
+}
+
+async function clearHold() {
+  await fetch("/api/hold/clear", { method:"POST", headers:{"Content-Type":"application/json"}, body: "{}" });
+  await refreshState();
+}
+
+applyLangUI();
+refreshState();
+</script>
+</body>
+</html>

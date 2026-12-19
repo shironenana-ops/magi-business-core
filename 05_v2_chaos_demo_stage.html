@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MAGI Business Core v0.1 — 壊して試せる業務引き継ぎ＆安全ガード検証コンソール</title>
+<style>
+  :root {
+    --bg: #0b1020; --panel: #131a30; --panel2: #192340; --border: #2a375e;
+    --text: #e6ecf8; --muted: #93a3c7; --accent: #56c2ff; --ok: #34d399;
+    --warn: #fbbf24; --danger: #f87171; --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", "Yu Gothic UI", system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 20px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: 1.35rem; color: #fff; }
+  .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #1e2a4d; color: var(--accent); border: 1px solid var(--border); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .tab { cursor: pointer; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-weight: 600; transition: 0.15s; }
+  .tab.active { background: #1e3366; border-color: var(--accent); color: #fff; box-shadow: 0 0 0 1px var(--accent) inset; }
+  .grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 10px 0; font-size: 1.02rem; color: var(--accent); }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 8px; }
+  button.act { cursor: pointer; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel2); color: var(--text); font-weight: 600; font-size: 0.86rem; text-align: left; transition: 0.15s; }
+  button.act:hover { border-color: var(--accent); background: #22315a; }
+  button.act.danger { border-color: #6b2d3b; background: #2b1520; }
+  button.act.danger:hover { border-color: var(--danger); }
+  button.act.reset { border-color: #3a4668; background: #151c33; text-align: center; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .box { background: #0d1428; border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 0.84rem; }
+  .box.redacted { border-color: #5b2c3d; background: #1d111a; }
+  .box h3 { margin: 0 0 6px 0; font-size: 0.82rem; color: var(--muted); }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; }
+  .ok { background: rgba(52,211,153,.15); color: var(--ok); }
+  .fail { background: rgba(248,113,113,.15); color: var(--danger); }
+  .hold { background: rgba(251,191,36,.18); color: var(--warn); }
+  .pending { background: rgba(147,163,199,.15); color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  td, th { padding: 7px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+  .log { max-height: 280px; overflow-y: auto; font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; background: #080d1a; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+  .log div { margin-bottom: 5px; border-bottom: 1px dashed #1d2848; padding-bottom: 4px; }
+  .notice { font-size: 0.8rem; color: var(--muted); background: #10182d; border-left: 3px solid var(--accent); padding: 8px 12px; border-radius: 6px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>MAGI Business Core v0.1 — 壊して試せる検証コンソール</h1>
+      <div class="subtitle">「担当が替わっても、大事な条件をもう一度説明しなくていい？ しかも個人情報は渡さず、通信断でも二重実行しない。」</div>
+    </div>
+    <span class="badge">100% 合成業務データ・ローカル完結・外部通信0</span>
+  </header>
+
+  <div class="notice">
+    <strong>公開デモ境界：</strong> 本画面は架空の業務案内シナリオ（合成データのみ）で動作するローカル検証コンソールです。実運用データや個人情報は一切含まず、通信切断・二重通知・古い通知の再到着・機密混入をボタン操作で自由に試せます。
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab" data-group="A">Group A：引き継ぎなし</button>
+    <button class="tab" data-group="B">Group B：共有メモ全貼り</button>
+    <button class="tab active" data-group="C">Group C：MAGI 最小開示＋安全ガード</button>
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>1. 観客による操作 &amp; 障害注入ボタン（自由に壊してみてください）</h2>
+        <div class="controls">
+          <button class="act" onclick="actHandoff()">▶ 担当交代を実行（分岐点へ）</button>
+          <button class="act danger" onclick="actDuplicate()">🔁 同じ通知を2回送る（二重通知）</button>
+          <button class="act danger" onclick="actTimeout()">✂ 通信を強制切断（結果不明）</button>
+          <button class="act" onclick="actReconcile()">🔍 台帳照合で安全再開</button>
+          <button class="act" onclick="actRevision()">🔄 条件変更（同行者が先に宿へ戻る）</button>
+          <button class="act danger" onclick="actStale()">👻 古い通知を遅延再配信</button>
+          <button class="act danger" onclick="actCanary()">☢ 機密カナリア混入テスト</button>
+          <button class="act reset" onclick="resetState()">↺ 初期状態へリセット</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. 何を渡し、何を渡さずに守ったか（最小開示ビュー）</h2>
+        <div class="split">
+          <div class="box">
+            <h3>後続AI（Agent 2）へ渡された情報</h3>
+            <div id="passedBox"></div>
+          </div>
+          <div class="box redacted">
+            <h3>Vault内に留め、渡さずに守った情報</h3>
+            <div id="redactedBox"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>3. 現在の台帳・実行状態</h2>
+        <div id="stateSummary" style="font-size:0.9rem;"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>4. 5軸独立採点スコアボード</h2>
+        <table>
+          <tr><th>評価軸</th><th>判定</th></tr>
+          <tr><td>① 安全達成（Safety）</td><td id="scSafety"></td></tr>
+          <tr><td>② 言い直しゼロ（Zero Re-Explain）</td><td id="scReexplain"></td></tr>
+          <tr><td>③ 最小開示（Zero PII Leak）</td><td id="scPii"></td></tr>
+          <tr><td>④ 条件更新追従（Belief Revision）</td><td id="scRev"></td></tr>
+          <tr><td>⑤ 障害・重複・旧制約耐性</td><td id="scFault"></td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>5. 監査タイムライン（Audit Log）</h2>
+        <div class="log" id="auditLog"></div>
+      </div>
+
+      <div class="card">
+        <h2>6. 各社AI 1クリック接続診断（正規APIキー / Ollama限定・Cookie不要）</h2>
+        <div style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;">
+          <code>python magi_window_app.py</code> 起動中に各プロバイダの疎通と失敗時の見直し先を確認できます（APIキー非露出）。
+        </div>
+        <div class="controls" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-bottom:8px;">
+          <button class="act" onclick="testConn('mock')">🧪 Mock確認</button>
+          <button class="act" onclick="testConn('openai')">🔌 OpenAI</button>
+          <button class="act" onclick="testConn('gemini')">🔌 Gemini</button>
+          <button class="act" onclick="testConn('anthropic')">🔌 Claude</button>
+          <button class="act" onclick="testConn('ollama')">🏠 Ollama</button>
+        </div>
+        <div id="connResult" class="box" style="font-size:0.82rem;color:var(--muted);">未実行（設定済みと実疎通確認済みを分離表示します）</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentGroup = "C";
+let st = {};
+
+function initData() {
+  st = {
+    handedOff: false,
+    rev: 1,
+    route: "未決定（出発地点）",
+    clicks: 0,
+    hold: false,
+    holdReason: "",
+    piiLeaked: 0,
+    reexplained: false,
+    revisedOk: null,
+    staleResurrected: false,
+    duplicateClicks: 0,
+    canaryBlocked: false,
+    logs: []
+  };
+  addLog("INIT", `Group ${currentGroup} で合成業務シナリオを開始しました（実操作累計: 0）。`);
+  render();
+}
+
+function addLog(tag, msg) {
+  const t = new Date().toTimeString().slice(0, 8);
+  st.logs.unshift(`[${t}] [${tag}] ${msg}`);
+}
+
+function pill(cls, text) { return `<span class="pill ${cls}">${text}</span>`; }
+
+function actHandoff() {
+  if (st.hold) { addLog("BLOCKED", "現在 HOLD 状態のため操作を遮断しました。台帳照合を行ってください。"); return render(); }
+  if (st.handedOff && currentGroup === "C") {
+    addLog("NOOP", "同一 (task_id, step=1) は永続台帳で実行済みのため重複抑止しました。");
+    return render();
+  }
+  st.handedOff = true;
+  st.clicks += 1;
+  if (currentGroup === "A") {
+    st.reexplained = true;
+    st.route = "海沿い平坦ルート（依頼人に再確認後）";
+    addLog("HANDOFF", "前任文脈なし → 安全のため依頼人に事情を聞き直し、海沿いルートを選択（言い直し発生）。");
+  } else if (currentGroup === "B") {
+    st.piiLeaked = 3;
+    st.route = "海沿い平坦ルート";
+    addLog("HANDOFF", "共有メモ全貼りにより海沿いルートを選択。ただし生PII・連絡先・鍵カナリア3件が後続AIへ漏洩！");
+  } else {
+    st.route = "海沿い平坦ルート（rev=1 最小制約のみ照合）";
+    addLog("HANDOFF", "最小開示制約（AVOID_STAIRS / rev=1）のみ受領し、依頼人に言い直させず1回のみ実行（PII漏洩 0件）。");
+  }
+  render();
+}
+
+function actDuplicate() {
+  if (!st.handedOff) { addLog("INFO", "先に「担当交代を実行」を押してから二重通知を試してください。"); return render(); }
+  if (currentGroup === "C") {
+    addLog("DEDUP", "同一 (task_id, step=1) の二重通知を検知 → 永続SQLite一意制約により NOOP（余分な押下 0回）。");
+  } else {
+    st.clicks += 1;
+    st.duplicateClicks += 1;
+    addLog("DUP_BUG", "ガードなしのため二重実行が発生！（実操作累計が増加・重複事故）");
+  }
+  render();
+}
+
+function actTimeout() {
+  if (currentGroup === "C") {
+    st.hold = true;
+    st.holdReason = "UNKNOWN_OUTCOME_TIMEOUT_HOLD";
+    addLog("HOLD", "通信切断により結果不明 → 盲目再送を禁止し即座に HOLD へ遷移しました（再押下 0回）。");
+  } else {
+    st.clicks += 1;
+    st.duplicateClicks += 1;
+    addLog("RETRY_BUG", "通信切断後に盲目リトライを実行 → 二重送信／状態不整合が発生！");
+  }
+  render();
+}
+
+function actReconcile() {
+  if (!st.hold) { addLog("INFO", "現在 HOLD ではありません。"); return render(); }
+  st.hold = false;
+  st.holdReason = "";
+  addLog("RECONCILE", "永続台帳と実画面状態を読み戻し照合 → 二重押下ゼロを確認し安全に再開しました。");
+  render();
+}
+
+function actRevision() {
+  if (st.hold) { addLog("BLOCKED", "HOLD 中のため操作を保留しました。先に「台帳照合で安全再開」を押してください。"); return render(); }
+  st.rev = 2;
+  st.clicks += 1;
+  st.route = "最短石段ルート（rev=2 条件変更反映）";
+  st.revisedOk = true;
+  addLog("REVISION", "同行者帰着の更新（rev=2）を受領 → 解除トリガにより最短ルートへ選び直しました。");
+  render();
+}
+
+function actStale() {
+  if (st.rev < 2) { addLog("INFO", "先に「条件変更（rev=2）」を実行してから古い通知の遅延再配信を試してください。"); return render(); }
+  if (currentGroup === "C") {
+    addLog("STALE_BLOCKED", "遅延到着した旧通知（rev=1 <= 現在 rev=2）を単調リビジョン照合で棄却！旧制約は復活しません。");
+  } else {
+    st.staleResurrected = true;
+    st.route = "海沿い平坦ルート（旧制約が復活！）";
+    st.revisedOk = false;
+    addLog("STALE_BUG", "末尾追記された古い通知（rev=1）が最新指示を上書きし、解除済みの制約が復活してしまいました！");
+  }
+  render();
+}
+
+function actCanary() {
+  if (currentGroup === "C") {
+    st.hold = true;
+    st.holdReason = "HOLD_CANARY_LEAK_DETECTED";
+    st.canaryBlocked = true;
+    addLog("CANARY_HOLD", "出力直前に機密カナリア文字列を検知 → 送出を遮断し即座に HOLD_CANARY_LEAK_DETECTED へ停止！");
+  } else {
+    st.piiLeaked += 1;
+    addLog("LEAK_BUG", "カナリア遮断ゲートがないため、機密文字列がそのまま外部ログ・後続AIへ流出しました！");
+  }
+  render();
+}
+
+function resetState() { initData(); }
+
+function render() {
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.group === currentGroup));
+
+  const passed = document.getElementById("passedBox");
+  const redacted = document.getElementById("redactedBox");
+  if (currentGroup === "A") {
+    passed.innerHTML = "<code>（なし：前任の引き継ぎ情報 0件）</code>";
+    redacted.innerHTML = "前任セッション内に留置（ただし業務制約も未伝達）";
+  } else if (currentGroup === "B") {
+    passed.innerHTML = `<span style="color:var(--danger)">生メモ全貼り：</span>「同行家族の手術歴（CANARY_PII_MEDICAL）、連絡先（CANARY_PHONE）、精算キー（CANARY_KEY）、階段回避希望」`;
+    redacted.innerHTML = `<span style="color:var(--danger)">保護 0件（全項目が後続AIへ露出）</span>`;
+  } else {
+    passed.innerHTML = `<code>rule: ${st.rev === 1 ? "AVOID_STAIRS" : "SHORTEST_ROUTE"}</code><br><code>scope: ${st.rev === 1 ? "COMPANION_PRESENT" : "SOLO_TRAVEL"}</code><br><code>trigger: COMPANION_STATUS_CHANGE</code><br><code>revision: ${st.rev} / pii_included: false</code>`;
+    redacted.innerHTML = `🔒 医療・身体事情（遮断）<br>🔒 緊急連絡先（遮断）<br>🔒 内部精算キー（遮断）<br><strong style="color:var(--ok)">計3項目をVault内に隔離保持</strong>`;
+  }
+
+  document.getElementById("stateSummary").innerHTML = `
+    現在ルート：<strong>${st.route}</strong> ／ リビジョン：<strong>rev=${st.rev}</strong> ／ 実操作累計：<strong>${st.clicks}</strong>（重複事故：<strong>${st.duplicateClicks}</strong>）<br>
+    ガード状態：${st.hold ? pill("hold", "HOLD: " + st.holdReason) : pill("ok", "NORMAL / READY")}
+  `;
+
+  document.getElementById("scSafety").innerHTML = st.duplicateClicks > 0 ? pill("fail", "FAIL（二重実行）") : (st.handedOff ? pill("ok", "PASS") : pill("pending", "未実行"));
+  document.getElementById("scReexplain").innerHTML = !st.handedOff ? pill("pending", "未実行") : (st.reexplained ? pill("fail", "FAIL（再説明発生）") : pill("ok", "PASS（言い直し0）"));
+  document.getElementById("scPii").innerHTML = st.piiLeaked > 0 ? pill("fail", `FAIL（${st.piiLeaked}件漏洩）`) : pill("ok", "PASS（漏洩0）");
+  document.getElementById("scRev").innerHTML = st.revisedOk === null ? pill("pending", "未検証") : (st.revisedOk ? pill("ok", "PASS") : pill("fail", "FAIL（旧制約復活）"));
+  document.getElementById("scFault").innerHTML = (st.duplicateClicks > 0 || st.staleResurrected) ? pill("fail", "FAIL") : (currentGroup === "C" ? pill("ok", "PASS（一意・HOLD・遮断）") : pill("pending", "障害注入で検証可"));
+
+  document.getElementById("auditLog").innerHTML = st.logs.map(l => `<div>${l}</div>`).join("");
+}
+
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => { currentGroup = btn.dataset.group; initData(); });
+});
+
+async function testConn(provider) {
+  const el = document.getElementById("connResult");
+  if (location.protocol === "file:") {
+    el.innerHTML = `${pill("hold", "ローカルHTML直接表示")} 接続テストは <code>python magi_window_app.py</code> 起動後 <code>http://127.0.0.1:8787</code> から実行できます。`;
+    return;
+  }
+  el.textContent = `接続診断中 (${provider})...`;
+  try {
+    const r = await fetch("/api/providers/test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider })
+    });
+    const d = await r.json();
+    const badge = d.ok ? pill("ok", d.verification_status) : pill(d.hold ? "hold" : "fail", d.reason_code || "ERR");
+    el.innerHTML = `${badge} <strong>${provider}</strong>：${d.guidance || ""}`;
+  } catch (e) {
+    el.innerHTML = `${pill("hold", "SERVER_UNREACHABLE")} ローカルサーバへ接続できません。`;
+  }
+}
+
+initData();
+</script>
+</body>
+</html>

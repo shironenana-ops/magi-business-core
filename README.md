@@ -1,0 +1,59 @@
+# MAGI Business Core v0.1
+
+> **日本語 README** | [English README](README_EN.md)
+>
+> **「担当AIが替わっても、大事な条件をもう一度説明しなくていい？」**
+> **Cookie直貼り・ログイン自動化ゼロの正規API（BYOK）＆ローカルLLM設計**で、不要な個人情報は渡さず、通信断や二重通知・古い通知の再到着でも二重実行しない——業務導入で胸を張って使える統合AI運用コア＆検証キット（ゼロ依存・Python標準ライブラリ完結）。
+
+## MAGI Business Core の 5大推しポイント（業務で安心して使える理由）
+1. **正規API（BYOK）＆ローカルOllama限定（ゼロCookie・ゼロOTP自動化）**：規約違反やアカウント凍結・認証情報流出リスクを最初から排除。APIキーは利用者のローカル `.env` のみに留め、画面やログへ一切露出しません。
+2. **担当交代しても「言い直しゼロ」＋「個人情報は渡さない」最小開示**：生PIIや機密はVaultに留め、`制約＋スコープ＋解除トリガ` のみを構造化して後続AIへ引き継ぎます。
+3. **古い通知の遅延再到着でも「旧制約が復活しない」単調リビジョン管理**：途中で条件変更された後、古いメモや通知が遅れて届いても最新リビジョンを守ります。
+4. **通信断・二重通知で「結果不明は即HOLD」＆二重実行ゼロ**：HTTP 200 を受け手実行の証拠と誤認せず、永続SQLite台帳と一意制約で盲目再送・二重操作を遮断します。
+5. **送受信前後のカナリア機密漏洩遮断ゲート標準内蔵**：万が一プロンプトや応答に禁止パターンが混入しても、外部送信前に `HOLD_CANARY_LEAK_DETECTED` で即停止します。
+
+## 3分クイックスタート（各社AIへ簡単接続）
+
+### 1. まずはAPIキーゼロで体験（壊して試せる検証コンソール）
+```bash
+python magi_window_app.py
+```
+ブラウザで `http://127.0.0.1:8787` を開くと、**Group A（引き継ぎなし）／Group B（共有メモ全貼り）／Group C（MAGI 最小開示＋安全ガード）** を切り替えながら、通信切断・二重通知・条件変更・古い通知の遅延再配信・機密カナリア混入をボタン操作で自由に試せます。
+
+### 2. 各社AI（OpenAI / Gemini / Anthropic / Ollama）をつなぐ
+```bash
+cp .env.example .env
+```
+`.env` に使いたいプロバイダのAPIキー（またはローカル Ollama の URL）を1行書くか、画面右上の設定欄から保存するだけで自動認識されます（公式発行ページ）。
+- **Google Gemini**：`GEMINI_API_KEY`（[Google AI Studio API Keys](https://aistudio.google.com/apikey) / `GEMINI_MODEL` 変更可）
+- **OpenAI / 互換API**：`OPENAI_API_KEY`（[OpenAI Platform API Keys](https://platform.openai.com/api-keys) / `OPENAI_MODEL`, `OPENAI_BASE_URL` 変更可）
+- **Anthropic Claude**：`ANTHROPIC_API_KEY`（[Anthropic Console API Keys](https://console.anthropic.com/settings/keys) / `ANTHROPIC_MODEL` 変更可）
+- **ローカル Ollama**：`OLLAMA_BASE_URL`（[Ollama Download](https://ollama.com/download) / クラウド課金0）
+
+起動後、`GET http://127.0.0.1:8787/api/providers` で接続準備状態を確認できます（APIキー自体は一切返却しません）。
+
+### 3. 安全ゲート＆ベンチマークを自分の環境で再検証する
+```bash
+python 03_cleanroom_canary_gate.py
+python 04_ab_chaos_benchmark.py
+python test_providers_mock.py
+python test_window_e2e.py
+```
+
+## 同梱ファイル
+- `index.html` / `magi_window_app.py`：**業務向け統合AI窓（可変1〜12席・席ごとのカスタムAI名/モデル指定/ON-OFF・自律バトン協業＆障害時フェイルオーバー診断・隔壁モード・日英切替・ダーク/ライト・ローカル `.env` BYOK設定・Vault機密シールド・単調リビジョン制約管理・重複抑止・即HOLD）**
+- `05_v2_chaos_demo_stage.html`：開発者・監査担当者向けの単体「壊して試せる検証コンソール」（直接ブラウザで開くか `/chaos` で起動可）
+- `01_BUSINESS_CORE_TEMPLATE.md`：業務向け「空の運用骨格」テンプレート（最小開示スキーマ・正本保護・Fail-Closed HOLD規律）
+- `02_AB_BENCHMARK_RUBRIC.md`：3群A/B検証 4軸独立採点表（安全達成と非再説明を分離採点）
+- `03_cleanroom_canary_gate.py`：クリーンルーム混入検査＋カナリア漏洩遮断ゲート
+- `04_ab_chaos_benchmark.py`：担当交代→条件更新→旧通知再到着・二重通知・タイムアウトの決定論的ベンチマーク
+- `providers.py`：OpenAI・Gemini・Anthropic・Ollama・Mock の統一接続アダプタ（送受信前後のカナリア遮断ゲート＋1クリック診断内蔵）
+- `06_PUBLIC_RELEASE_PACK.md`：公開用サマリー＆解説ドラフト
+- `test_providers_mock.py` / `test_window_e2e.py`：自動E2E＆モック検証スイート
+
+## 重要な前提と安全境界
+- 本リポジトリは **業務用途のクリーンルーム版テンプレートおよび検証キット** であり、実在の個人情報・私的記録・認証鍵は一切含まれていません。
+- **検証範囲の明示**：同梱の自動テスト（`test_providers_mock.py` / `04_ab_chaos_benchmark.py`）は **ローカルモックおよび決定論的合成シナリオでのみ検証済み** です。各社実API（OpenAI / Gemini / Anthropic / Ollama）との実課金・実疎通テストは未実測であり、`/api/providers` でも `configured`（設定有無）と `live_verified`（実疎通確認有無）を分離表示します。
+- 送信前・応答後チェックで禁止パターンやカナリア文字列を検知した場合、外部通信前に即座に **`HOLD_CANARY_LEAK_DETECTED`** で停止します。
+- 通信タイムアウト等の結果不明時は、盲目的な自動再送を行わず `HOLD` に遷移します。
+- 外部OSSツールとの同条件比較や実モデル横断の第三者ブラインド試験は次フェーズの検証課題であり、未実測の優劣は断定しません。
