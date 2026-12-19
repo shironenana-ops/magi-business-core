@@ -32,6 +32,9 @@ import hashlib
 import json
 import os
 import re
+import shutil
+import subprocess
+import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -245,6 +248,48 @@ PROVIDER_CATALOG: list[dict[str, Any]] = [
         "requires_key": False,
         "docs_url": "",
     },
+    {
+        "id": "claude_cli",
+        "label": "Claude Code CLI (サブスク対応・RO)",
+        "label_en": "Claude Code CLI (Subscription · Read-Only)",
+        "wire": "cli",
+        "cli_cmd": "claude",
+        "key_env": "",
+        "model_env": "CLAUDE_CLI_MODEL",
+        "url_env": "CLAUDE_CLI_BIN",
+        "default_model": "",
+        "default_url": "claude",
+        "requires_key": False,
+        "docs_url": "https://docs.anthropic.com/en/docs/claude-code",
+    },
+    {
+        "id": "codex_cli",
+        "label": "OpenAI Codex CLI (サブスク対応・RO)",
+        "label_en": "OpenAI Codex CLI (Subscription · Read-Only)",
+        "wire": "cli",
+        "cli_cmd": "codex",
+        "key_env": "",
+        "model_env": "CODEX_CLI_MODEL",
+        "url_env": "CODEX_CLI_BIN",
+        "default_model": "",
+        "default_url": "codex",
+        "requires_key": False,
+        "docs_url": "https://github.com/openai/codex",
+    },
+    {
+        "id": "gemini_cli",
+        "label": "Google Gemini CLI (サブスク/無料枠・RO)",
+        "label_en": "Google Gemini CLI (Subscription/Free · Read-Only)",
+        "wire": "cli",
+        "cli_cmd": "gemini",
+        "key_env": "",
+        "model_env": "GEMINI_CLI_MODEL",
+        "url_env": "GEMINI_CLI_BIN",
+        "default_model": "",
+        "default_url": "gemini",
+        "requires_key": False,
+        "docs_url": "https://github.com/google-gemini/gemini-cli",
+    },
 ]
 
 PROVIDER_BY_ID: dict[str, dict[str, Any]] = {p["id"]: p for p in PROVIDER_CATALOG}
@@ -305,6 +350,17 @@ def scan_for_canaries(text: str, extra_canaries: list[str] | None = None) -> lis
     return hits
 
 
+def _resolve_cli_binary(spec: dict[str, Any]) -> str | None:
+    """Resolve an official local CLI binary via *_CLI_BIN env override or system PATH (no shell)."""
+    override = os.environ.get(spec.get("url_env") or "", "").strip()
+    if override:
+        if Path(override).is_file():
+            return override
+        return shutil.which(override)
+    default_cmd = str(spec.get("cli_cmd") or "").strip()
+    return shutil.which(default_cmd) if default_cmd else None
+
+
 def detect_configured_providers() -> dict[str, dict[str, Any]]:
     """Return provider readiness without ever exposing API keys, separating config vs live verification."""
     out: dict[str, dict[str, Any]] = {}
@@ -317,6 +373,18 @@ def detect_configured_providers() -> dict[str, dict[str, Any]]:
                 "verification_status": "mock_verified_only",
                 "model": p["default_model"],
                 "mode": "offline",
+                "label": p["label"],
+            }
+            continue
+        if p["wire"] == "cli":
+            resolved = _resolve_cli_binary(p)
+            out[pid] = {
+                "configured": bool(resolved),
+                "live_verified": False,
+                "verification_status": "cli_detected_unverified" if resolved else "cli_not_installed",
+                "model": os.environ.get(p["model_env"], p["default_model"]) if p["model_env"] else "",
+                "base_url": p["cli_cmd"],
+                "mode": "official_cli_readonly",
                 "label": p["label"],
             }
             continue
@@ -502,6 +570,84 @@ def call_provider_guarded(
                 timeout_sec=timeout_sec,
             )
             text = str((body.get("message") or {}).get("content", "")) if 200 <= status < 300 else ""
+
+        elif wire == "cli":
+            bin_path = _resolve_cli_binary(spec)
+            if not bin_path:
+                return {
+                    "ok": False,
+                    "hold": False,
+                    "reason_code": "CLI_NOT_FOUND",
+                    "guidance": diagnose_connection_failure("CLI_NOT_FOUND", p, lang=lang),
+                    "network_called": False,
+                }
+            combined_prompt = f"[System Instructions]\n{system_prompt}\n\n[User Request]\n{user_prompt}\n"
+            cli_timeout = timeout_sec if timeout_sec < 5.0 else max(timeout_sec, 60.0)
+            with tempfile.TemporaryDirectory(prefix="magi_cli_ro_") as iso_dir:
+                out_file = Path(iso_dir) / "codex_last.txt"
+                if p == "claude_cli":
+                    cmd = [bin_path, "-p", "--output-format", "text", "--tools", "", "--no-session-persistence"]
+                    if model:
+                        cmd += ["--model", model]
+                elif p == "codex_cli":
+                    cmd = [bin_path, "exec", "-s", "read-only", "--skip-git-repo-check", "--ephemeral", "-o", str(out_file)]
+                    if model:
+                        cmd += ["-m", model]
+                    cmd.append("-")
+                elif p == "gemini_cli":
+                    cmd = [bin_path, "-p", "", "--approval-mode", "plan", "-o", "text"]
+                    if model:
+                        cmd += ["-m", model]
+                else:
+                    return {"ok": False, "hold": False, "reason_code": "UNKNOWN_PROVIDER", "network_called": False}
+
+                try:
+                    proc = subprocess.run(
+                        cmd,
+                        input=combined_prompt,
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        cwd=iso_dir,
+                        shell=False,
+                        timeout=cli_timeout,
+                    )
+                except subprocess.TimeoutExpired:
+                    return {
+                        "ok": False,
+                        "hold": True,
+                        "reason_code": "UNKNOWN_TRANSPORT_ERROR_HOLD",
+                        "guidance": diagnose_connection_failure("UNKNOWN_TRANSPORT_ERROR_HOLD", p, lang=lang),
+                        "network_called": True,
+                    }
+
+                if proc.returncode != 0:
+                    err_low = (proc.stderr or proc.stdout or "").lower()
+                    rc = "CLI_AUTH_REQUIRED" if any(k in err_low for k in ("login", "auth", "unauthorized", "sign in", "credential", "api key")) else "CLI_EXEC_ERROR"
+                    return {
+                        "ok": False,
+                        "hold": False,
+                        "provider": p,
+                        "reason_code": rc,
+                        "guidance": diagnose_connection_failure(rc, p, lang=lang),
+                        "network_called": True,
+                    }
+
+                if p == "codex_cli" and out_file.exists():
+                    text = out_file.read_text(encoding="utf-8", errors="replace").strip()
+                else:
+                    text = (proc.stdout or "").strip()
+                if not text:
+                    return {
+                        "ok": False,
+                        "hold": False,
+                        "provider": p,
+                        "reason_code": "CLI_EMPTY_OUTPUT",
+                        "guidance": diagnose_connection_failure("CLI_EXEC_ERROR", p, lang=lang),
+                        "network_called": True,
+                    }
+                status, body = 200, {}
         else:
             return {"ok": False, "hold": False, "reason_code": "UNKNOWN_PROVIDER", "network_called": False}
 
@@ -542,6 +688,12 @@ def diagnose_connection_failure(reason_code: str, provider: str, lang: str = "ja
     label = (spec.get("label_en") or spec.get("label")) if is_en else spec.get("label", provider.upper())
     env_hint = spec.get("key_env") or spec.get("url_env") or f"{provider.upper()}_API_KEY"
     if is_en:
+        if reason_code == "CLI_NOT_FOUND":
+            return f"{label} binary (`{spec.get('cli_cmd', provider)}`) was not found on PATH. Install the official CLI or set {env_hint}."
+        if reason_code == "CLI_AUTH_REQUIRED":
+            return f"{label} is not signed in. Run `{spec.get('cli_cmd', provider)}` once in your terminal to sign in with your official subscription."
+        if reason_code in ("CLI_EXEC_ERROR", "CLI_EMPTY_OUTPUT"):
+            return f"{label} exited with an error or empty output. Verify the official CLI works in terminal (no blind retry performed)."
         if reason_code == "PROVIDER_NOT_CONFIGURED":
             return f"{label} ({env_hint}) is not configured in local .env. Register it in the Connections tab."
         if reason_code in ("HTTP_NON_2XX_401", "HTTP_NON_2XX_403"):
@@ -558,6 +710,12 @@ def diagnose_connection_failure(reason_code: str, provider: str, lang: str = "ja
             return "Fail-closed safety stop (HOLD): canary/secret pattern detected in outbound or inbound text."
         return "Check provider settings and network connectivity (classified via safe reason codes)."
 
+    if reason_code == "CLI_NOT_FOUND":
+        return f"{label} の公式コマンド（`{spec.get('cli_cmd', provider)}`）が PATH に見つかりません。公式CLIをインストールするか {env_hint} でパスを指定してください。"
+    if reason_code == "CLI_AUTH_REQUIRED":
+        return f"{label} が未ログイン状態です。ターミナルで `{spec.get('cli_cmd', provider)}` を一度起動して公式サブスクアカウントでログインしてください。"
+    if reason_code in ("CLI_EXEC_ERROR", "CLI_EMPTY_OUTPUT"):
+        return f"{label} の実行がエラーまたは空応答で終了しました（盲目再送なし）。ターミナルで単体動作とログイン状態を確認してください。"
     if reason_code == "PROVIDER_NOT_CONFIGURED":
         return f".env に {label}（{env_hint}）が未設定です。「🔌 接続」タブから登録してください。"
     if reason_code in ("HTTP_NON_2XX_401", "HTTP_NON_2XX_403"):

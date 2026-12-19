@@ -569,7 +569,7 @@ document.documentElement.setAttribute("data-theme", currentTheme);
 const I18N = {
   ja: {
     brand: "MAGI Business Core",
-    sub: "正規BYOK・ゼロCookie・16社対応・自律バトン協業＆カナリア即HOLD",
+    sub: "正規BYOK・公式CLI(サブスク)・ローカルLLM・ゼロCookie・自律バトン＆即HOLD",
     panel: "⚙ 設定",
     guard: "安全", vault: "Vault", leak: "遮断", dedup: "重複", stale: "旧版",
     modeCollab: "🤝 自律バトン協業", modeIso: "🧱 隔壁（独立比較）",
@@ -580,7 +580,7 @@ const I18N = {
     sample2: "1から99までの数値を順に掛け算して、見やすい表にまとめて",
     sample3: "この要件の抜け漏れ・セキュリティ境界・運用リスクを独立視点で厳しく監査して",
     mockBanner: "🧪 <strong>Offline Mock 席があります。</strong>右の「🔌 接続」タブで Gemini / OpenAI / Claude / Ollama 等16社から登録すると自動で実AIに切り替わります。",
-    welcomeBadge: "✨ ゼロ依存 · 16社公式BYOK＆ローカルLLM対応",
+    welcomeBadge: "✨ ゼロ依存 · 公式BYOK + 公式CLI(サブスク) + ローカルLLM 全19種対応",
     welcomeH: "複数AIが、安全にバトンを繋ぐ仕事場。",
     welcomeP: "ゴールを1行投げるだけで、各席のAIが自律バトンで協業＆エラー時フェイルオーバー診断。生PIIはローカルVaultに隔離し、送信前カナリア遮断で業務利用を守ります。",
     card1T: "🤝 自律バトンで導入計画", card1D: "設計→監査→チェックリスト化まで自動連携",
@@ -591,7 +591,7 @@ const I18N = {
     seatRoute: "各席の接続先AI",
     keySetup: "APIキー / URL登録（ローカル .env のみ保存・ゼロCookie）",
     saveBtn: "保存",
-    diagTitle: "1クリック疎通診断（全16社対応）",
+    diagTitle: "1クリック疎通診断（全19種・公式CLI含む）",
     diagBtn: "🔌 診断",
     diagInit: "診断未実行（キー値は画面に返却されません）",
     consTitle: "最小開示制約（単調リビジョン管理）",
@@ -602,7 +602,7 @@ const I18N = {
     vLabelPh: "ラベル", vSecPh: "保護したい機密文字列", vBtn: "登録",
     vaultHelp: "ここに登録した文字列をうっかりチャットや添付ファイルへ混ぜると、外部送信0バイトで即 HOLD 停止します。",
     teamTitle: "業務チームメンバー（可変1〜12席）",
-    addSeatHdr: "➕ 新しいAI席を追加（最大12席・全16社対応）",
+    addSeatHdr: "➕ 新しいAI席を追加（最大12席・全19種対応）",
     nsIdPh: "席ID (例: grok)", nsNamePh: "表示名 (例: Grok 調査)",
     nsLblPh: "AI表示名 (任意)", nsModPh: "モデルID (任意)",
     nsRolePh: "役割・担当範囲（例: 最新トレンド調査と反証を担当）",
@@ -610,7 +610,7 @@ const I18N = {
   },
   en: {
     brand: "MAGI Business Core",
-    sub: "Official BYOK · Zero Cookie · 16 Providers · Autonomous Baton & Canary HOLD",
+    sub: "Official BYOK · Official CLIs (Sub) · Local LLMs · Zero Cookie · Canary HOLD",
     panel: "⚙ Panel",
     guard: "Guard", vault: "Vault", leak: "Blocked", dedup: "Dedup", stale: "Stale",
     modeCollab: "🤝 Autonomous Baton", modeIso: "🧱 Isolated Blind",
@@ -621,7 +621,7 @@ const I18N = {
     sample2: "Multiply integers from 1 to 99 sequentially and present a clear summary table.",
     sample3: "Independently audit this rollout for blind spots, security boundaries, and operational risks.",
     mockBanner: "🧪 <strong>Offline Mock seat(s) active.</strong> Open '🔌 Connections' on the right to connect Gemini, OpenAI, Claude, Ollama, or any of 16 providers.",
-    welcomeBadge: "✨ Zero-Dependency · 16 Official BYOK & Local LLM Providers",
+    welcomeBadge: "✨ Zero-Dependency · 19 Providers (BYOK + Official CLIs + Local LLMs)",
     welcomeH: "Multi-AI Collaboration, Built for Real Work.",
     welcomeP: "Give one goal and let 1–12 customizable AI seats relay autonomously with error-resilient failover diagnosis — protected by Local Vault PII Shield & Fail-Closed HOLD.",
     card1T: "🤝 Autonomous Rollout Plan", card1D: "Design → Audit → Actionable checklist relay",
@@ -632,7 +632,7 @@ const I18N = {
     seatRoute: "AI Seat Routing",
     keySetup: "API Key / URL Setup (Local .env Only · Zero Cookie)",
     saveBtn: "Save",
-    diagTitle: "1-Click Connection Diagnostics (16 Providers)",
+    diagTitle: "1-Click Connection Diagnostics (19 Providers)",
     diagBtn: "🔌 Test",
     diagInit: "Not tested yet (API keys are never returned to UI)",
     consTitle: "Minimum-Disclosure Constraints (Monotonic Rev)",
@@ -643,7 +643,7 @@ const I18N = {
     vLabelPh: "Label", vSecPh: "Secret string to protect", vBtn: "Protect",
     vaultHelp: "If any registered secret accidentally enters chat or attached files, outbound dispatch halts with HOLD (0 bytes sent).",
     teamTitle: "Team Members (Variable 1–12 Seats)",
-    addSeatHdr: "➕ Add New AI Seat (Max 12 · 16 Providers)",
+    addSeatHdr: "➕ Add New AI Seat (Max 12 · 19 Providers)",
     nsIdPh: "Seat ID (e.g. grok)", nsNamePh: "Display Name (e.g. Grok Research)",
     nsLblPh: "AI Badge Label (optional)", nsModPh: "Model ID (optional)",
     nsRolePh: "Role & scope (e.g. Research trends and audit blind spots)",
@@ -953,7 +953,7 @@ async function refreshState() {
     cfgProvEl.innerHTML = catalog.filter(p => p.id !== "mock").map(p => {
       const envKey = p.requires_key ? p.key_env : p.url_env;
       const ok = d.providers[p.id] && d.providers[p.id].configured;
-      const kind = p.requires_key ? "API Key" : "Base URL";
+      const kind = p.requires_key ? "API Key" : (p.wire === "cli" ? "CLI Path (auto PATH)" : "Base URL");
       return `<option value="${esc(envKey)}" ${prev===envKey?"selected":""}>${esc(pLbl(p))} — ${kind}${ok?" ✓":""}</option>`;
     }).join("");
     updateKeyDocHint();

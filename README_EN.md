@@ -24,12 +24,13 @@ Open `http://127.0.0.1:8787` and click **🇯🇵 JP → EN** in the top bar.
 - **Integrated AI Business Window (`/`)**: Clean 1-screen workspace across 1–12 customizable AI seats (16 official BYOK / local providers), Autonomous Baton Collaborate or Isolated Blind mode, monotonic constraints, and Vault PII Shield.
 - **Standalone Developer Chaos Console (`/chaos` or open `05_v2_chaos_demo_stage.html` directly)**: Optional fault-injection simulator for engineers & auditors across Group A / B / C.
 
-### 2. Connect Your Own Official API Key (or Local Ollama)
-Copy `.env.example` to `.env` OR paste your key in the top-right panel (saved only to local `.env`, automatically switching Mock seats to live AI):
-- **Google Gemini**: `GEMINI_API_KEY` ([Google AI Studio](https://aistudio.google.com/apikey) — default `gemini-3.5-flash-lite`)
-- **OpenAI / Compatible**: `OPENAI_API_KEY` ([OpenAI Platform](https://platform.openai.com/api-keys))
-- **Anthropic Claude**: `ANTHROPIC_API_KEY` ([Anthropic Console](https://console.anthropic.com/settings/keys))
-- **Local Ollama**: `OLLAMA_BASE_URL` ([Ollama Download](https://ollama.com/download) — zero cloud cost)
+### 2. Connect Your AI Providers (19 Total: Official BYOK + Official Subscription CLIs + Local LLMs)
+- **NEW — Official Subscription CLIs (Read-Only / Text-Only · Zero Cookie Scraping)**: If you already installed & logged into official CLIs locally, MAGI auto-detects them on `PATH` and invokes them safely (`shell=False`, empty isolated temp cwd, tools disabled / read-only mode, full pre/post-flight Canary Gate):
+  - **Claude Code CLI** (`claude_cli` — `claude -p --tools ""`)
+  - **OpenAI Codex CLI** (`codex_cli` — `codex exec -s read-only`)
+  - **Google Gemini CLI** (`gemini_cli` — `gemini -p "" --approval-mode plan`)
+- **Official BYOK APIs (12 Cloud + Custom OpenAI-Compat)**: Copy `.env.example` to `.env` or save keys in the right panel (Gemini, OpenAI, Claude, xAI Grok, DeepSeek, Mistral, Groq, Perplexity, OpenRouter, Qwen, Moonshot, Cohere, Custom).
+- **Zero-Cost Local LLMs**: **Ollama** (`127.0.0.1:11434`) & **LM Studio** (`127.0.0.1:1234/v1`).
 
 ### 3. Run Self-Verification Suites
 ```bash

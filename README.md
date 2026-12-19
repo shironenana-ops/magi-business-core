@@ -20,15 +20,17 @@ python magi_window_app.py
 ```
 ブラウザで `http://127.0.0.1:8787` を開くと、**Group A（引き継ぎなし）／Group B（共有メモ全貼り）／Group C（MAGI 最小開示＋安全ガード）** を切り替えながら、通信切断・二重通知・条件変更・古い通知の遅延再配信・機密カナリア混入をボタン操作で自由に試せます。
 
-### 2. 各社AI（OpenAI / Gemini / Anthropic / Ollama）をつなぐ
+### 2. 各社AIをつなぐ（全19種：正規BYOK API ＋ 公式CLIサブスク対応 ＋ ローカルLLM）
 ```bash
 cp .env.example .env
 ```
-`.env` に使いたいプロバイダのAPIキー（またはローカル Ollama の URL）を1行書くか、画面右上の設定欄から保存するだけで自動認識されます（公式発行ページ）。
-- **Google Gemini**：`GEMINI_API_KEY`（[Google AI Studio API Keys](https://aistudio.google.com/apikey) / `GEMINI_MODEL` 変更可）
-- **OpenAI / 互換API**：`OPENAI_API_KEY`（[OpenAI Platform API Keys](https://platform.openai.com/api-keys) / `OPENAI_MODEL`, `OPENAI_BASE_URL` 変更可）
-- **Anthropic Claude**：`ANTHROPIC_API_KEY`（[Anthropic Console API Keys](https://console.anthropic.com/settings/keys) / `ANTHROPIC_MODEL` 変更可）
-- **ローカル Ollama**：`OLLAMA_BASE_URL`（[Ollama Download](https://ollama.com/download) / クラウド課金0）
+- **【NEW】公式CLI連携（サブスク枠・ツール無効Read-Only・ゼロCookie）**：手元PCに公式CLIをインストール＆公式ログイン済みなら、API追加課金なしで自動検出されます（空の一時フォルダ・`shell=False`・ツール無効／Read-Only・カナリア遮断ゲート通過後のみ実行）。
+  - **Claude Code CLI** (`claude_cli` — `claude -p --tools ""`)
+  - **OpenAI Codex CLI** (`codex_cli` — `codex exec -s read-only`)
+  - **Google Gemini CLI** (`gemini_cli` — `gemini -p "" --approval-mode plan`)
+- **正規API（BYOK・12社＋Custom互換）**：画面右の「🔌 接続」タブまたは `.env` に1行登録するだけ。
+  - Google Gemini（無料枠あり） / OpenAI / Anthropic Claude / xAI Grok / DeepSeek / Mistral / Groq（無料枠あり） / Perplexity / OpenRouter（`:free`枠あり） / Alibaba Qwen / Moonshot Kimi / Cohere / Custom OpenAI互換
+- **完全無料ローカルLLM**：**Ollama** (`http://127.0.0.1:11434`) / **LM Studio** (`http://127.0.0.1:1234/v1`)
 
 起動後、`GET http://127.0.0.1:8787/api/providers` で接続準備状態を確認できます（APIキー自体は一切返却しません）。
 
