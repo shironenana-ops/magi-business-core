@@ -583,7 +583,12 @@ def call_provider_guarded(
                 }
             combined_prompt = f"[System Instructions]\n{system_prompt}\n\n[User Request]\n{user_prompt}\n"
             cli_timeout = timeout_sec if timeout_sec < 5.0 else max(timeout_sec, 60.0)
-            with tempfile.TemporaryDirectory(prefix="magi_cli_ro_") as iso_dir:
+            # Strip BYOK API keys so official CLIs use their own subscription login (never collide with .env API keys)
+            cli_env = {
+                k: v for k, v in os.environ.items()
+                if k not in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY")
+            }
+            with tempfile.TemporaryDirectory(prefix="magi_cli_ro_", ignore_cleanup_errors=True) as iso_dir:
                 out_file = Path(iso_dir) / "codex_last.txt"
                 if p == "claude_cli":
                     cmd = [bin_path, "-p", "--output-format", "text", "--tools", "", "--no-session-persistence"]
@@ -610,6 +615,7 @@ def call_provider_guarded(
                         encoding="utf-8",
                         errors="replace",
                         cwd=iso_dir,
+                        env=cli_env,
                         shell=False,
                         timeout=cli_timeout,
                     )
@@ -624,7 +630,12 @@ def call_provider_guarded(
 
                 if proc.returncode != 0:
                     err_low = (proc.stderr or proc.stdout or "").lower()
-                    rc = "CLI_AUTH_REQUIRED" if any(k in err_low for k in ("login", "auth", "unauthorized", "sign in", "credential", "api key")) else "CLI_EXEC_ERROR"
+                    if any(k in err_low for k in ("model_not_found", "model_not_in_accessible_catalog", "not supported when using")):
+                        rc = "CLI_MODEL_UNAVAILABLE"
+                    elif any(k in err_low for k in ("not logged in", "please run /login", "ineligibletiererror", "error authenticating", "unauthorized", "sign in")):
+                        rc = "CLI_AUTH_REQUIRED"
+                    else:
+                        rc = "CLI_EXEC_ERROR"
                     return {
                         "ok": False,
                         "hold": False,
@@ -690,8 +701,10 @@ def diagnose_connection_failure(reason_code: str, provider: str, lang: str = "ja
     if is_en:
         if reason_code == "CLI_NOT_FOUND":
             return f"{label} binary (`{spec.get('cli_cmd', provider)}`) was not found on PATH. Install the official CLI or set {env_hint}."
+        if reason_code == "CLI_MODEL_UNAVAILABLE":
+            return f"{label} rejected the default/configured model for your subscription tier. Set an accessible Model ID in the seat box (or CLI config)."
         if reason_code == "CLI_AUTH_REQUIRED":
-            return f"{label} is not signed in. Run `{spec.get('cli_cmd', provider)}` once in your terminal to sign in with your official subscription."
+            return f"{label} is not signed in (or client version outdated). Run `{spec.get('cli_cmd', provider)}` in terminal to sign in / update."
         if reason_code in ("CLI_EXEC_ERROR", "CLI_EMPTY_OUTPUT"):
             return f"{label} exited with an error or empty output. Verify the official CLI works in terminal (no blind retry performed)."
         if reason_code == "PROVIDER_NOT_CONFIGURED":
@@ -712,8 +725,10 @@ def diagnose_connection_failure(reason_code: str, provider: str, lang: str = "ja
 
     if reason_code == "CLI_NOT_FOUND":
         return f"{label} の公式コマンド（`{spec.get('cli_cmd', provider)}`）が PATH に見つかりません。公式CLIをインストールするか {env_hint} でパスを指定してください。"
+    if reason_code == "CLI_MODEL_UNAVAILABLE":
+        return f"{label} の既定／指定モデルが現在のサブスクプランで非対応です。席の「モデルID」欄に利用可能なモデル名を入力して反映してください。"
     if reason_code == "CLI_AUTH_REQUIRED":
-        return f"{label} が未ログイン状態です。ターミナルで `{spec.get('cli_cmd', provider)}` を一度起動して公式サブスクアカウントでログインしてください。"
+        return f"{label} が未ログインまたはクライアント旧版です。ターミナルで `{spec.get('cli_cmd', provider)}` を起動してログイン／更新してください。"
     if reason_code in ("CLI_EXEC_ERROR", "CLI_EMPTY_OUTPUT"):
         return f"{label} の実行がエラーまたは空応答で終了しました（盲目再送なし）。ターミナルで単体動作とログイン状態を確認してください。"
     if reason_code == "PROVIDER_NOT_CONFIGURED":
