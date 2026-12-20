@@ -1,9 +1,16 @@
 # MAGI Business Core v0.1
 
-> [日本語 README](README.md) | **English README**
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10+ Stdlib Only](https://img.shields.io/badge/Python-3.10%2B%20Zero%20pip%20install-3776AB.svg)](magi_window_app.py)
+[![Providers: 19](https://img.shields.io/badge/Providers-19%20Official%20BYOK%20%2B%20CLI%20%2B%20Local-10b981.svg)](#2-connect-your-ai-providers-19-total-official-byok--official-subscription-clis--local-llms)
+[![Zero Cookie](https://img.shields.io/badge/Compliance-Zero%20Cookie%20%2F%20Zero%20OTP-f59e0b.svg)](#why-magi-business-core-is-built-differently-5-key-differentiators)
+
+> [日本語 README](README.md) | **English README** | [📦 Latest Release ZIP](https://github.com/shironenana-ops/magi-business-core/releases/latest)
 >
-> **"When a task hands off to another AI agent, should you really have to repeat your constraints — or leak private details?"**
-> A **zero-dependency, official-BYOK + local-Ollama multi-AI business window** with **Zero Cookie Scraping**, **Collaborative Relay & Isolated Modes**, **Minimum-Disclosure Handoff**, **Monotonic Revision Control**, **Pre/Post-Flight Canary Leak Gates**, and **Fail-Closed `HOLD`**.
+> **"Run Claude Code / Codex CLI / Gemini CLI subscriptions, 12+ Official BYOK APIs, and local Ollama/LM Studio side-by-side in one zero-dependency Python workspace."**
+> **Zero `pip install`, Zero Cookie Scraping, Zero OTP Automation** — with 1–12 Variable AI Seats, Autonomous Baton Relay + Error Failover Diagnosis, Isolated Blind Audit Mode, Local Vault PII Shield, and Pre/Post-Flight Canary Leak Gates.
+
+![MAGI Business Core v0.1 UI Preview](docs/preview.jpg)
 
 ## Why MAGI Business Core Is Built Differently (5 Key Differentiators)
 1. **Official APIs (BYOK) & Local Ollama Only — Zero Cookie / Zero OTP Automation**: Built for real business compliance. API keys stay strictly in your local `.env` (gitignored, never returned by UI/API).

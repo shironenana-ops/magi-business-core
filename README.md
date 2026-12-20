@@ -1,9 +1,21 @@
 # MAGI Business Core v0.1
 
-> **日本語 README** | [English README](README_EN.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10+ Stdlib Only](https://img.shields.io/badge/Python-3.10%2B%20Zero%20pip%20install-3776AB.svg)](magi_window_app.py)
+[![Providers: 19](https://img.shields.io/badge/Providers-19%20Official%20BYOK%20%2B%20CLI%20%2B%20Local-10b981.svg)](#2-各社aiをつなぐ全19種正規byok-api--公式cliサブスク対応--ローカルllm)
+[![Zero Cookie](https://img.shields.io/badge/Compliance-Zero%20Cookie%20%2F%20Zero%20OTP-f59e0b.svg)](#magi-business-core-の-5大推しポイント業務で安心して使える理由)
+
+> **日本語 README** | [English README](README_EN.md) | [📦 Releases (ZIP 1クリック起動)](https://github.com/shironenana-ops/magi-business-core/releases/latest)
 >
-> **「担当AIが替わっても、大事な条件をもう一度説明しなくていい？」**
-> **Cookie直貼り・ログイン自動化ゼロの正規API（BYOK）＆ローカルLLM設計**で、不要な個人情報は渡さず、通信断や二重通知・古い通知の再到着でも二重実行しない——業務導入で胸を張って使える統合AI運用コア＆検証キット（ゼロ依存・Python標準ライブラリ完結）。
+> **「Claude Code / Codex CLI / Gemini CLI の公式サブスク＋正規API＋ローカルLLMを、ゼロ依存・1画面で自律バトン協業させる仕事場。」**
+> **Cookie直貼り・ログイン自動化ゼロ**で、不要な個人情報は渡さず、通信断やエラー発生時は正常な仲間AIが原因を診断して引き継ぐ——業務導入で胸を張って使える統合AI運用コア（Python 3.10+ 標準ライブラリ完結・`pip install` 不要・日英バイリンガルUI）。
+
+![MAGI Business Core v0.1 Dark UI Preview](docs/preview.jpg)
+
+### 🚀 30秒で試す（Windows は解凍して `start_magi.bat` をダブルクリックするだけ！）
+1. [Releases](https://github.com/shironenana-ops/magi-business-core/releases/latest) から `magi-business-core-v0.1.0.zip` をダウンロード＆解凍（または `git clone`）
+2. Windows：`start_magi.bat` をダブルクリック（Mac/Linux：`python3 magi_window_app.py`）
+3. 自動で開く `http://127.0.0.1:8787` で、APIキーゼロのまま **Mock / 公式CLI / Ollama** をすぐ体験できます！
 
 ## MAGI Business Core の 5大推しポイント（業務で安心して使える理由）
 1. **正規API（BYOK）＆ローカルOllama限定（ゼロCookie・ゼロOTP自動化）**：規約違反やアカウント凍結・認証情報流出リスクを最初から排除。APIキーは利用者のローカル `.env` のみに留め、画面やログへ一切露出しません。
